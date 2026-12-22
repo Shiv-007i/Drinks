@@ -3,34 +3,65 @@ import { FLAVORS, IDS } from './flavors.js';
 
 const $ = (s) => document.querySelector(s);
 const dialog = $('#club'), body = $('#club-body');
-let user = null, profile = null, notes = [], prices = {}, channel = null;
+let closed = false, user = null, profile = null, notes = [], prices = {}, channel = null;
 
 /* ---- Picking cans ---- */
 const cart = Object.fromEntries(IDS.map((id) => [id, 0]));
 try { const saved = JSON.parse(localStorage.getItem('fizz-cart')); for (const id of IDS) cart[id] = Math.min(24, Math.max(0, Math.trunc(saved?.[id]) || 0)); } catch { /* start empty */ }
-const count = () => IDS.reduce((n, id) => n + cart[id], 0);
-const total = () => IDS.reduce((n, id) => n + cart[id] * (prices[id] || 0), 0);
+const has = (items) => IDS.filter((id) => items[id]), count = (items = cart) => has(items).reduce((n, id) => n + items[id], 0);
+const total = (items = cart) => has(items).reduce((n, id) => n + items[id] * (prices[id] || 0), 0);
 const packs = (n) => `${n} six-pack${n === 1 ? '' : 's'}`;
 
-const outputs = {}, minus = {};
+// A quantity picker. get/set decide what it controls: a scene's choice, or the cart itself.
+function stepper(id, get, set) {
+  const out = h('output', {}, String(get())), b = (n, sign, word) => h('button', { type: 'button', 'data-key': `${id}${n}`, 'aria-label': `${word} ${FLAVORS[id].name}`, onclick: () => { set(get() + n); out.textContent = get(); } }, sign);
+  const el = h('div', { class: 'stepper', role: 'group', 'aria-label': `${FLAVORS[id].name} six-packs` }, b(-1, '−', 'One fewer'), out, b(1, '+', 'One more')); el.sync = () => { out.textContent = get(); }; return el;
+}
+
+// The same buy controls at every can in the film, and under each can in the line-up
+document.querySelectorAll('[data-buy]').forEach((el) => {
+  const id = el.dataset.buy, F = FLAVORS[id], shelf = 'shelf' in el.dataset, light = id === 'cherry' || id === 'berry'; let qty = 1;
+  if (shelf) for (const [k, v] of [['--ink', F.text], ['--btn', F.text], ['--btn-ink', light ? F.room : '#fff']]) el.style.setProperty(k, v);
+  const pick = stepper(id, () => qty, (n) => { qty = Math.min(24, Math.max(1, n)); });
+  el.append(...[shelf && h('strong', {}, F.name), h('span', { class: 'price' }, h('span', { 'data-price': id }, 'Six-pack')), pick,
+    h('button', { type: 'button', class: 'pill', onclick: () => { add(id, qty); qty = 1; pick.sync(); } }, 'Add to cart'),
+    !shelf && h('button', { type: 'button', class: 'pill now', onclick: () => checkout({ [id]: qty }) }, 'Buy now')].filter(Boolean));
+});
+
+const rowPicks = {};
 $('#picks').append(...IDS.map((id) => h('li', {},
   h('img', { src: `/cans/${id}.webp`, alt: '', loading: 'lazy' }),
   h('div', {}, h('h3', {}, FLAVORS[id].name), h('p', {}, FLAVORS[id].taste), h('p', { 'data-price': id }, 'Six-pack')),
-  h('div', { class: 'stepper' },
-    minus[id] = h('button', { type: 'button', 'aria-label': `One fewer ${FLAVORS[id].name}`, onclick: () => add(id, -1) }, '−'),
-    outputs[id] = h('output', { 'aria-label': `${FLAVORS[id].name} six-packs` }, '0'),
-    h('button', { type: 'button', 'aria-label': `One more ${FLAVORS[id].name}`, onclick: () => add(id, 1) }, '+')))));
+  rowPicks[id] = stepper(id, () => cart[id], (n) => setCart(id, n)))));
 
-function add(id, n) { cart[id] = Math.min(24, Math.max(0, cart[id] + n)); drawCart(); }
+function setCart(id, n) { cart[id] = Math.min(24, Math.max(0, n)); drawCart(); }
+function add(id, n) {
+  const room = 24 - cart[id], took = Math.min(n, room); setCart(id, cart[id] + took);
+  const badge = $('#cart-count'); badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
+  toast(took ? `Added ${packs(took)} of ${FLAVORS[id].name}${took < n ? '. 24 is the most per flavor' : ''}` : `You already have 24 of ${FLAVORS[id].name}, the most we allow`);
+}
 function drawCart() {
   try { localStorage.setItem('fizz-cart', JSON.stringify(cart)); } catch { /* private window */ }
-  for (const id of IDS) outputs[id].textContent = cart[id];
+  for (const id of IDS) rowPicks[id].sync();
   const n = count(), badge = $('#cart-count'); badge.hidden = !n; badge.textContent = n;
   $('#ticket-line').textContent = n ? `Admit one, plus ${n * 6} cans.` : 'Admit one. Pick some cans.';
-  $('#ticket-items').replaceChildren(...IDS.filter((id) => cart[id]).map((id) => h('li', {}, h('span', {}, `${cart[id]} × ${FLAVORS[id].name}`), h('span', {}, money(cart[id] * (prices[id] || 0))))));
+  $('#ticket-items').replaceChildren(...has(cart).map((id) => h('li', {}, h('span', {}, `${cart[id]} × ${FLAVORS[id].name}`), h('span', {}, money(cart[id] * (prices[id] || 0))))));
   $('#ticket-total').textContent = money(total());
+  if (dialog.open && body.dataset.room === 'cart') cartRoom(true);
 }
-document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.add; add(id, 1); toast(`${packs(cart[id])} of ${FLAVORS[id].name} on your pass`); }));
+function cartRoom(redraw) {
+  const key = redraw && document.activeElement?.dataset.key, ids = has(cart);
+  open('Your cart', ...(ids.length ? [
+    h('ul', { class: 'rows lines' }, ids.map((id) => h('li', {}, h('img', { src: `/cans/${id}.webp`, alt: '' }),
+      h('div', {}, h('strong', {}, FLAVORS[id].name), h('p', {}, `${money(prices[id] || 0)} for six`)), h('strong', {}, money(cart[id] * (prices[id] || 0))),
+      stepper(id, () => cart[id], (n) => setCart(id, n)), h('button', { type: 'button', class: 'link', 'aria-label': `Remove ${FLAVORS[id].name}`, onclick: () => setCart(id, 0) }, 'Remove')))),
+    h('p', { class: 'sum' }, h('span', {}, `Subtotal, ${packs(count())}`), h('span', {}, money(total()))),
+    h('p', {}, h('strong', {}, 'Payments are coming soon.'), " You won't be charged today."),
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'pill big', disabled: closed, onclick: () => checkout() }, 'Proceed to checkout'), h('button', { type: 'button', class: 'link', onclick: () => dialog.close() }, 'Keep browsing'))]
+    : [h('p', {}, 'Nothing in here yet. Every can in the film has an Add to cart button.'), h('div', { class: 'actions' }, h('button', { type: 'button', class: 'pill', onclick: () => dialog.close() }, 'Keep browsing'))]));
+  body.dataset.room = 'cart'; if (key) (body.querySelector(`[data-key="${key}"]`) || $('#club-title')).focus();
+}
+$('#open-cart').addEventListener('click', () => cartRoom());
 $('#order-form').addEventListener('submit', (e) => e.preventDefault());
 
 $('#password').addEventListener('input', (e) => {
@@ -45,6 +76,7 @@ function toast(text) { const t = $('#toast'); (dialog.open ? dialog : document.b
 
 /* ---- The side door: one dialog, several rooms ---- */
 function open(title, ...content) {
+  body.dataset.room = '';
   body.replaceChildren(h('h2', { id: 'club-title', tabindex: '-1' }, title), ...content);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0; (body.querySelector('input') || $('#club-title')).focus();
@@ -90,17 +122,20 @@ function details(then = account) {
 
 const address = (p) => [p.full_name, p.address_line1, p.address_line2, [p.city, p.region, p.postal_code].filter(Boolean).join(', '), p.country, p.phone].filter(Boolean).map((l) => h('div', {}, l));
 
-function checkout() {
-  if (!count()) { toast('Pick at least one six-pack first'); $('.stepper button:last-child').focus(); return; }
-  if (!user) return login(checkout, true);
-  if (!profile) return details(checkout);
+// items: just these cans (Buy now), or nothing for the whole cart
+function checkout(items) {
+  const mine = items || cart, again = () => checkout(items);
+  if (closed) return toast('The shop is closed right now. Try again in a minute.');
+  if (!count(mine)) { toast('Pick at least one six-pack first'); $('#picks .stepper button:last-child').focus(); return; }
+  if (!user) return login(again, true);
+  if (!profile) return details(again);
   open('Look right?',
-    h('ul', { class: 'rows' }, IDS.filter((id) => cart[id]).map((id) => h('li', {}, `${packs(cart[id])} of ${FLAVORS[id].name}: ${money(cart[id] * prices[id])}`))),
-    h('h3', {}, 'Going to'), h('address', {}, address(profile)), h('button', { type: 'button', class: 'link', onclick: () => details(checkout) }, 'Change details'),
-    h('h3', {}, 'Payment'), h('p', {}, h('strong', {}, 'Coming soon.'), ` Your total will be ${money(total())}. You won't be charged today.`),
+    h('ul', { class: 'rows' }, has(mine).map((id) => h('li', {}, `${packs(mine[id])} of ${FLAVORS[id].name}: ${money(mine[id] * prices[id])}`))),
+    h('h3', {}, 'Going to'), h('address', {}, address(profile)), h('button', { type: 'button', class: 'link', onclick: () => details(again) }, 'Change details'),
+    h('h3', {}, 'Payment'), h('p', {}, h('strong', {}, 'Coming soon.'), ` Your total will be ${money(total(mine))}. You won't be charged today.`),
     form('Place preorder', [], async () => {
-      const o = await ask(db.rpc('place_preorder', { items: Object.fromEntries(IDS.filter((id) => cart[id]).map((id) => [id, cart[id]])) }));
-      for (const id of IDS) cart[id] = 0; drawCart();
+      const o = await ask(db.rpc('place_preorder', { items: Object.fromEntries(has(mine).map((id) => [id, mine[id]])) }));
+      if (!items) { for (const id of IDS) cart[id] = 0; drawCart(); }
       open("You're in.", h('p', {}, h('strong', {}, `Preorder FC-${o.number}`), ` is saved. We'll put updates in your inbox and email ${o.email}.`),
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'pill', onclick: account }, 'See my preorders'), h('button', { type: 'button', class: 'link', onclick: () => dialog.close() }, 'Back to the club')));
     }));
@@ -158,7 +193,7 @@ async function setUser(u) {
   [profile] = await Promise.all([ask(db.from('profiles').select().maybeSingle()), loadNotes()]);
 }
 
-$('#checkout').addEventListener('click', checkout);
+$('#checkout').addEventListener('click', () => checkout());
 $('#open-account').addEventListener('click', () => account());
 $('#open-inbox').addEventListener('click', inbox);
 $('#open-privacy').addEventListener('click', () => open('Privacy',
@@ -168,7 +203,7 @@ $('#open-privacy').addEventListener('click', () => open('Privacy',
 
 drawCart();
 try {
-  for (const f of await ask(db.from('flavors').select())) { prices[f.id] = f.price_cents; $(`[data-price=${f.id}]`).textContent = `${money(f.price_cents)} for six`; }
+  for (const f of await ask(db.from('flavors').select())) { prices[f.id] = f.price_cents; document.querySelectorAll(`[data-price=${f.id}]`).forEach((el) => { el.textContent = `${money(f.price_cents)} for six`; }); }
   drawCart();
   const { data } = await db.auth.getSession(); if (data.session) await setUser(data.session.user);
-} catch (e) { console.warn(e); $('#checkout').disabled = true; $('#ticket-line').textContent = "Preorders are closed right now. Try again in a minute."; }
+} catch (e) { console.warn(e); closed = true; $('#checkout').disabled = true; $('#ticket-line').textContent = "The shop is closed right now. Try again in a minute."; }

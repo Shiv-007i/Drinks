@@ -51,7 +51,7 @@ function geometry() {
 
 // Printed skin with condensation: droplets bend the artwork, frost fogs it.
 function skin({ map, orm }, env, drops) {
-  const uniforms = { uCold: { value: 0 }, uFrost: { value: 0 } };
+  const uniforms = { uCold: { value: 0 }, uFrost: { value: 0 }, uClip: { value: V(-1, 3) } };
   const m = new THREE.MeshPhysicalMaterial({
     map, metalnessMap: orm, roughnessMap: orm, metalness: 1, roughness: 1, normalMap: drops, normalScale: V(1.15, 1.15),
     clearcoat: 0.55, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 1,
@@ -60,11 +60,12 @@ function skin({ map, orm }, env, drops) {
     Object.assign(s.uniforms, uniforms);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uCold, uFrost; float dropM, frostM;
+        uniform vec2 uClip; uniform float uCold, uFrost; float dropM, frostM;
         float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
         float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }`)
       .replace('#include <map_fragment>', `
+        float cv = vMapUv.y + .035 * sin(vMapUv.x * 12.566) + .018 * sin(vMapUv.x * 31.416); if (cv < uClip.x || cv > uClip.y) discard;   // a wet edge repaints the can
         vec4 dropT = texture2D(normalMap, vNormalMapUv);
         dropM = smoothstep(0.04, 0.12, dropT.a) * smoothstep(1.02 - uCold, 1.1 - uCold, 1.02 - dropT.a * 0.98 + 0.1);
         vec2 bend = (dropT.xy - 0.5) * dropM;
@@ -74,6 +75,7 @@ function skin({ map, orm }, env, drops) {
         frostM = smoothstep(1. - uFrost * 1.25, 1.35 - uFrost * 1.25, n * .34 + edge * .72) * (1. - dropM);
         ink.rgb *= 1. - dropM * smoothstep(.0, .5, bend.y) * .55;
         ink.rgb = mix(ink.rgb, vec3(.86, .95, 1.), frostM * (.5 + .35 * n));
+        ink.rgb = mix(ink.rgb, vec3(1.), .85 * smoothstep(.045, .0, min(abs(cv - uClip.x), abs(cv - uClip.y))));
         diffuseColor *= ink;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(mix(roughnessFactor, .8, frostM), .06, dropM);`)

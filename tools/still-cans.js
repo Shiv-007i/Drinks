@@ -12,7 +12,7 @@ const lid = tex(paintLid(), true); lid.repeat.setScalar(0.5 / 0.69); lid.offset.
 cam.position.set(0, 1.1, 13.2); cam.lookAt(0, 0, 0); window.sent = [];
 for (const id of IDS) {
   const [map, orm] = paintLabel(id), c = buildCan({ map: tex(map, true), orm: tex(orm) }, studioEnv(r, FLAVORS[id].wall).tex, metal, drops, lid); s.add(c.group);
-  for (const cold of id === 'berry' ? [0, 1] : [0]) {
+  for (const cold of [0]) {
     c.uniforms.uCold.value = cold; c.uniforms.uFrost.value = cold * .36; r.render(s, cam);
     const b = await new Promise((k) => r.domElement.toBlob(k, 'image/webp', .9));
     window.sent.push([id, b.size, await (await fetch(`http://127.0.0.1:5191/${id}${cold ? '-cold' : ''}.webp`, { method: 'POST', body: b })).text()]);

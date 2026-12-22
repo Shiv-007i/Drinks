@@ -1,13 +1,12 @@
 import * as THREE from 'three';
-import { FLAVORS, IDS } from '../flavors.js';
+import { FLAVORS, IDS, DISPLAY } from '../flavors.js';
 import { studioEnv } from './studio.js';
-import { buildCan, LID_Y, MOUTH_Z } from './can.js';
-import { citrusSlice, syrup, passionfruit, cherries, lychee, mint, berryWall, raspberry } from './fruit.js';
+import { buildCan } from './can.js';
+import { citrusSlice, juice, syrup, passionfruit, cherries, lychee, mint, berryWall, raspberry } from './fruit.js';
 import { bubbles } from './bubbles.js';
 import { createBackdrop } from './backdrop.js';
 
-const TUNNEL = 17;
-const frame = () => new Promise((r) => requestAnimationFrame(r));   // one heavy step per frame keeps the opening moving
+const frame = () => new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 80); });   // one heavy step per frame; the timer keeps loading alive in a background tab
 
 export async function createWorld(canvas, onStep = () => {}) {
   const worker = new Worker(new URL('./paint.worker.js', import.meta.url), { type: 'module' });
@@ -20,7 +19,7 @@ export async function createWorld(canvas, onStep = () => {}) {
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.autoClear = false;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.02, 80), back = createBackdrop();
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.5, 90), back = createBackdrop();
   scene.add(back.mesh);
   const texture = (bitmap, srgb) => { const t = new THREE.Texture(bitmap); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; renderer.initTexture(t); return t; };
   const metalEnv = studioEnv(renderer, '#f3eef2', { floor: '#ffffff' }).tex; await frame();
@@ -36,36 +35,25 @@ export async function createWorld(canvas, onStep = () => {}) {
     onStep(i + 1, id); await frame();
   }
 
-  const tunnelMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, uniforms: { glow: { value: new THREE.Color(FLAVORS.citrus.room) }, t: { value: 0 } },
-    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform vec3 glow; uniform float t; varying vec2 vU;
-      float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5); }
-      float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f); float w = 24.; return mix(mix(h(vec2(mod(i.x,w),i.y)), h(vec2(mod(i.x+1.,w),i.y)), f.x), mix(h(vec2(mod(i.x,w),i.y+1.)), h(vec2(mod(i.x+1.,w),i.y+1.)), f.x), f.y); }
-      void main(){ float a = vU.x * 6.28318, d = 1. - vU.y;
-        float soft = pow(.5 + .5 * cos(a * 2. + .6 + d * 1.4), 7.) * 1.25 + pow(.5 + .5 * cos(a * 3. - 1.4 + d * .8), 18.) + .09;
-        float rings = .86 + .14 * smoothstep(.3, .5, abs(fract(d * 26.) - .5)), brush = .88 + .12 * h(vec2(floor(vU.x * 900.), 1.));
-        vec3 c = vec3(.86, .5, .5) * soft * brush * rings;                       // aluminium lit from below
-        c = mix(c, glow * (.42 + soft * .8), smoothstep(.1, .9, d));
-        float k = n(vec2(vU.x * 24., d * 34. - t * 1.6)), l = n(vec2(vU.x * 24. + 7., d * 20. - t * 1.1));   // light rippling through liquid
-        c += mix(vec3(1., .75, .6), glow * 1.6, d) * pow(1. - abs(k - l), 14.) * (.12 + .6 * d);
-        gl_FragColor = vec4(c + glow * pow(d, 7.) * 1.2, 1.);
-        #include <colorspace_fragment>
-      }`,
-  });
-  const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(0.97, 0.97, 1, 96, 1, true).translate(0, -0.5, 0), tunnelMat); tunnel.position.y = LID_Y - 0.06;
-  // The next room's colour, seen at the bottom of the can until the page behind has changed
-  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.97, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: FLAVORS.citrus.room, toneMapped: false })); glow.position.y = LID_Y - 3.6;
-  const polar = (r, q0, q1) => { const a = r() * 7, q = q0 + (q1 - q0) * Math.sqrt(r()); return [Math.cos(a) * q, Math.sin(a) * q]; };
-  const rush = bubbles(900, (_, r) => { const [x, z] = polar(r, 0.25, 0.93); return [x, r() * TUNNEL, z]; }, [0.015, 0.1]); rush.points.material.depthTest = false;
-  rush.u.uSpan.value = TUNNEL + 2; rush.u.uTop.value = LID_Y + 0.4;
-  const burst = bubbles(300, (_, r) => { const [x, z] = polar(r, 0, 1); return [x * 0.28, r() * 2.6, z * 0.24 + MOUTH_Z]; }, [0.02, 0.13]); burst.u.uSpan.value = 2.6; burst.u.uTop.value = LID_Y + 2.5;
+  // Banners of type that whirl round the can
+  const banner = (words, paper, ink, y, tilt, R) => {
+    const c = document.createElement('canvas'); c.width = 4096; c.height = 200; const g = c.getContext('2d'); g.fillStyle = paper; g.fillRect(0, 0, 4096, 200); g.fillStyle = ink; g.textBaseline = 'middle';
+    g.font = `100px ${DISPLAY}`; const w = g.measureText(words).width, k = 4096 / w; g.save(); g.scale(k, 1.32); g.fillText(words, 0, 82); g.restore();
+    const map = new THREE.CanvasTexture(c); map.anisotropy = 8; map.generateMipmaps = true; const geo = new THREE.CylinderGeometry(R, R, 0.52, 160, 1, true);
+    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ side: THREE.DoubleSide, toneMapped: false, uniforms: { map: { value: map } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform sampler2D map; varying vec2 vU; void main(){ vec3 c = texture2D(map, vU).rgb; gl_FragColor = vec4(gl_FrontFacing ? c : c * .6, 1.); }' }));
+    const tip = new THREE.Group(); tip.position.y = y; tip.rotation.set(0.16, 0, tilt); tip.add(mesh); scene.add(tip);
+    return { tip, set(from, to, turn) { const a = Math.round(from * 160), b = Math.round(to * 160); tip.visible = b > a; geo.setDrawRange(a * 6, (b - a) * 6); mesh.rotation.y = turn; } };
+  };
+  const banners = [banner('CITRUS RIOT  *  MANGO VOLT  *  CHERRY BLACKOUT  *  ', '#4a0410', '#ffd5e4', 0.82, 0.2, 1.62), banner('LYCHEE DRIFT  *  MINT CONDITION  *  BERRY STATIC  *  ', '#fff6e6', '#b30a12', -0.78, -0.16, 1.78)];
   const air = bubbles(110, (_, r) => [(r() - 0.5) * 15, r() * 9, (r() - 0.5) * 7 - 0.5], [0.03, 0.2]); air.u.uSpan.value = 9; air.u.uTop.value = 4.5;
-  scene.add(tunnel, glow, rush.points, burst.points, air.points); await frame();
+  scene.add(air.points); await frame();
 
   const G = Object.fromEntries(IDS.map((id) => { const g = new THREE.Group(); scene.add(g); return [id, g]; }));
   const sun = citrusSlice(env.citrus, { light: '#ff5533', deep: '#a80620', rind: '#ff9a1f' }); sun.group.position.z = -2.6; G.citrus.add(sun.group);
-  const yuzu = [[-4.7, 0.5, 1.2, 0.62], [4.5, 1.9, 0.3, 0.78], [3.5, -2.35, 2.2, 0.46]].map(([x, y, z, s], i) => { const c = citrusSlice(env.citrus, { light: '#ffe14a', deep: '#f5a300', rind: '#ffd61f', pith: '#fffbe6' }); c.group.scale.setScalar(s); c.group.userData = { x, y, z, i }; G.citrus.add(c.group); return c; });
+  // [angle, distance, depth, size]: each lemon rides a clockwise spiral out from behind the slice
+  const yuzu = [[2.75, 4.7, 0.6, 0.62], [0.42, 4.75, 0.2, 0.74], [-0.62, 4.5, 1.4, 0.5], [1.35, 3.55, -1.6, 0.5], [-1.3, 4.6, -1.9, 0.6]].map(([a, d, z, s], i) => { const c = citrusSlice(env.citrus, { light: '#ffe14a', deep: '#f5a300', rind: '#ffd61f', pith: '#fffbe6' }); c.group.scale.setScalar(s); c.group.userData = { a, d, z, i }; G.citrus.add(c.group); return c; });
+  const whirl = juice(env.citrus, '#ffb21a', '#ff3d0a'); whirl.rotation.set(0.3, 0, 0.2); G.citrus.add(whirl);
   await frame();
   const pour = syrup(env.mango), pf = [passionfruit(env.mango), passionfruit(env.mango)]; G.mango.add(pour.group, ...pf); await frame();
   const ch = cherries(env.cherry); G.cherry.add(ch.ring, ...ch.pairs); await frame();
@@ -79,8 +67,8 @@ export async function createWorld(canvas, onStep = () => {}) {
 
   // Everything scroll controls. The film timeline writes here; render() reads.
   const can = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, on: 0, cold: 0, frost: 0, tab: 0, flap: 0, spin: 0 });
-  const S = { cam: { x: 0, y: 0, z: 12, tx: 0, ty: 0, tz: 0, up: 0, fov: 28 }, page: 0, heat: 1, kick: 0, tunnel: 0, rush: 0, burst: 0, burstRise: 0, air: 0,
-    fruit: Object.fromEntries([...IDS, 'slice', 'pour', 'wall'].map((k) => [k, 0])), intro: { y: 0, ry: 0, rz: 0, reveal: 1 } };
+  const S = { cam: { x: 0, y: 0, z: 12, tx: 0, ty: 0, tz: 0, fov: 28 }, page: 0, heat: 1, kick: 0, turn: 0, air: 0, skin: 0, banner: { from: 0, to: 0, turn: 0 }, club: { join: 0, orbit: 0, line: 0, cold: 0 },
+    fruit: Object.fromEntries([...IDS, 'slice', 'swirl', 'juice', 'pour', 'wall'].map((k) => [k, 0])), intro: { y: 0, ry: 0, rz: 0, reveal: 1 } };
   for (const id of IDS) S[id] = can();
   S.citrus.on = 1;
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 }, swing = { a: 0, v: 0 };   // swing: a spring pushed by scroll speed
@@ -89,44 +77,56 @@ export async function createWorld(canvas, onStep = () => {}) {
   function resize() {
     const [W, H] = size(); tall = W < H;
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
-    for (const b of [rush, burst, air]) b.u.uPx.value = (H * dpr) / Math.tan(THREE.MathUtils.degToRad(14));
+    air.u.uPx.value = (H * dpr) / Math.tan(THREE.MathUtils.degToRad(14));
   }
   const layout = () => { const k = Math.min(devicePixelRatio || 1, 1.5), [W, H] = size(); back.layout(W * k, H * k); };
   const setQuality = (q) => { dpr = Math.min(devicePixelRatio || 1, q); resize(); };
   setQuality(1.75); layout();
 
-  const target = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), { sin, cos, max, min } = Math;
+  const TAN14 = Math.tan(THREE.MathUtils.degToRad(14)), target = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), { sin, cos, max, min } = Math;
   function render(time, dt = 1 / 60, speed = 0) {
     const k = 1 - Math.exp(-dt * 4); mouse.x += (mouse.tx - mouse.x) * k; mouse.y += (mouse.ty - mouse.y) * k;
     const push = max(-1, min(1, speed)), step = min(dt, 1 / 30); swing.v += (push * 26 - swing.a * 60 - swing.v * 9) * step; swing.a += swing.v * step; travel += Math.abs(push) * step * 2.2;
-    const c = S.cam, sway = 1 - max(S.tunnel, c.up), f = S.fruit, I = S.intro, sw = swing.a * sway, sx = tall ? 0.4 : 1;
-    camera.position.set(c.x + mouse.x * 0.35 * sway, c.y - mouse.y * 0.2 * sway, tall && c.up < 0.01 ? c.z * 1.32 : c.z);
-    camera.up.set(0, cos((c.up * Math.PI) / 2), -sin((c.up * Math.PI) / 2)); camera.lookAt(target.set(c.tx, c.ty, c.tz));
+    const c = S.cam, club = S.club, asp = camera.aspect, still = club.line, sway = 1 - still, f = S.fruit, I = S.intro, sw = swing.a * sway, sx = tall ? 0.4 : max(0.85, min(1.3, asp / 1.78));
+    // A longer lens moves back so the framing never changes, only the perspective flattens
+    const lens = TAN14 / Math.tan(THREE.MathUtils.degToRad(c.fov / 2)), far = c.z * (tall ? 1.32 : 1) * lens;
+    camera.position.set(c.x + mouse.x * 0.35 * sway, c.y - mouse.y * 0.2 * sway, far); camera.lookAt(target.set(c.tx, c.ty, c.tz));
     if (camera.fov !== c.fov) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
 
+    // The line-up is measured from the window, so every can sits dead centre on its stripe at any size
+    const wide = 2 * TAN14 * c.z * (tall ? 1.32 : 1) * asp, col = wide / (tall ? 3 : 6), size = min(tall ? 0.6 : 0.64, col * 0.36), gap = max(col, 1.75), arc = Math.PI / 3, bend = max(1e-4, 1 - still), skin = S.skin % 6, layer = Math.floor(skin), wet = skin - layer;
     IDS.forEach((id, i) => {
-      const o = cans[id], s = S[id], g = o.group, shade = back.u.sh.value[i], turn = back.u.shR.value[i]; g.visible = s.on > 0.5; shade.z = 0; if (!g.visible) return;
-      const first = id === 'citrus' && S.page < 0.5, bob = sway * (1 - min(1, S.burst)), lined = S.page > 7.01;
-      const px = tall && lined ? ((i % 3) - 1) * 1.42 : s.x * sx, py = tall && lined ? s.y + (i < 3 ? 1.75 : -1.75) : s.y;
-      g.position.set(px, py + sin(time * 0.9 + i * 2) * 0.05 * bob - sw * 0.25 + (first ? I.y : 0), s.z); g.scale.setScalar(s.s * (tall && lined ? 0.74 : 1));
-      g.rotation.set(s.rx + sw * 0.16, s.ry + s.spin + mouse.x * 0.12 * sway + sw * 0.5 + (first ? I.ry : 0), s.rz + sin(time * 0.7 + i) * 0.012 * bob - sw * 0.05 + (first ? I.rz : 0), 'ZXY');
-      o.uniforms.uCold.value = s.cold; o.uniforms.uFrost.value = s.frost; o.tab.rotation.x = s.tab; o.flap.rotation.x = s.flap; o.base.visible = S.tunnel < 0.01;
-      if (c.up < 0.3) {                                      // where this can's shadow lands on the wall
-        b.set(0, 1, 0).applyQuaternion(g.quaternion).multiplyScalar(2 * g.scale.x).add(g.position).project(camera); a.copy(g.position).project(camera);
-        const h = Math.hypot((b.x - a.x) * camera.aspect, b.y - a.y) / 2; shade.set(a.x / 2 + 0.5 + (0.12 * h) / camera.aspect, a.y / 2 + 0.5 - 0.17 * h, h * 0.5, h); turn.set(-g.rotation.z, 1 - c.up / 0.3);
+      const o = cans[id], s = S[id], g = o.group, shade = back.u.sh.value[i], turn = back.u.shR.value[i], clip = o.uniforms.uClip.value; clip.set(-1, 3); shade.z = 0; turn.y = 0;
+      const painting = wet > 0.001 || layer > 0;             // during the spin, skins wipe over one another on the same can
+      if (painting) { const edge = 1.12 - wet * 1.24; g.visible = i === layer || i === (layer + 1) % 6; if (i === layer) clip.set(-1, edge); else clip.set(edge, 3); } else g.visible = s.on > 0.5;
+      if (!g.visible) return;
+      const p = painting ? S.citrus : s, first = S.page < 0.5, bob = 1 - club.join, join = min(1, max(0, club.join * 1.75 - i * 0.15)), j = join * join * (3 - 2 * join);
+      let x = p.x * sx, y = p.y + sin(time * 0.9 + (painting ? 0 : i * 2)) * 0.045 * bob - sw * 0.22 + (first ? I.y : 0), z = p.z, ry = p.ry + mouse.x * 0.1 * sway + (first ? I.ry : 0), size2 = p.s;
+      if (j > 0) {                                           // a ring of cans that unrolls into a line
+        const slot = (i - 2.5) * arc, ang = slot * bend + club.orbit, ring = 1 - still, R = (gap / arc / bend) * (1 + 0.45 * ring);
+        let lx = sin(ang) * R, lz = (cos(ang) - 1) * R + (gap / arc) * 0.55 * ring, ly = -sin(ang) * 0.42 * ring * bend + 0.36 * still;
+        if (tall) { const e = still * still * (3 - 2 * still), rx = sin(slot + club.orbit) * 1.9, rz = cos(slot + club.orbit) * 1.9 - 1; lx = rx + (((i % 3) - 1) * col - rx) * e; lz = rz * (1 - e); ly = (i < 3 ? 1.95 : -1.25) * e - rx * 0.2 * (1 - e); }
+        x += (lx - x) * j; y += (ly - y) * j; z += (lz - z) * j; ry += (ang * (tall ? 1 - still : 1) - ry) * j; size2 += (size * (1 + (tall ? 0 : 0.4) * ring) - size2) * j;
       }
+      g.position.set(x, y, z); g.scale.setScalar(size2);
+      g.rotation.set(p.rx + sw * 0.12, ry + s.spin, p.rz * (1 - j) + sin(time * 0.7 + i) * 0.01 * bob + (first ? I.rz : 0), 'ZXY');
+      o.uniforms.uCold.value = max(p.cold, club.cold * j); o.uniforms.uFrost.value = 0;
+      if (painting && i !== layer) return;                   // where this can's shadow lands on the wall
+      b.set(0, 1, 0).applyQuaternion(g.quaternion).multiplyScalar(2 * g.scale.x).add(g.position).project(camera); a.copy(g.position).project(camera);
+      const h = Math.hypot((b.x - a.x) * asp, b.y - a.y) / 2; shade.set(a.x / 2 + 0.5 + (0.12 * h * (1 - still)) / asp, a.y / 2 + 0.5 - 0.17 * h, h * 0.5, h); turn.set(-g.rotation.z, max(0, min(1, 1 + z * 0.35)));
     });
 
-    const u = back.u; back.show(S.page); u.t.value = time; u.heat.value = S.heat; u.kick.value = S.kick; u.reveal.value = I.reveal;
-    tunnel.visible = c.up > 0.01 && S.citrus.flap > 0.01; tunnel.scale.y = THREE.MathUtils.lerp(3.6, TUNNEL, S.tunnel); tunnelMat.uniforms.t.value = time; glow.visible = tunnel.visible && S.tunnel === 0;
-    rush.points.visible = S.rush > 0.01; burst.points.visible = S.burst > 0.01; air.points.visible = S.air > 0.01;
-    rush.u.uAlpha.value = S.rush; burst.u.uAlpha.value = S.burst; air.u.uAlpha.value = S.air; rush.u.uTime.value = burst.u.uTime.value = time; air.u.uTime.value = time + travel * 6; burst.u.uRise.value = S.burstRise;
+    const u = back.u; back.show(S.page); u.t.value = time; u.turn.value = S.turn; u.heat.value = S.heat; u.kick.value = S.kick; u.reveal.value = I.reveal;
+    for (const [i, n] of banners.entries()) { n.set(S.banner.from, S.banner.to, S.banner.turn * (i ? 0.8 : 1) + i * 2); n.tip.position.y = (i ? -0.78 : 0.82) - sw * 0.3; }
+    air.points.visible = S.air > 0.01; air.u.uAlpha.value = S.air; air.u.uTime.value = time + travel * 6;
 
-    for (const id of IDS) { G[id].visible = f[id] > 0.005; G[id].rotation.z = sw * 0.03; G[id].position.set(id === 'citrus' || id === 'berry' ? 0 : S[id].x * sx, -sw * 0.45, 0); }
+    for (const id of IDS) { G[id].visible = f[id] > 0.005; G[id].rotation.z = sw * 0.03; G[id].position.set(id === 'berry' ? 0 : S[id].x * sx, -sw * 0.45, 0); }
     if (G.citrus.visible) {
-      sun.burst(f.slice); sun.group.rotation.set(sw * 0.12, mouse.x * 0.08, f.slice * 0.5 + time * 0.03 + sw * 0.35); sun.group.scale.setScalar(3.15 * f.citrus);
-      yuzu.forEach((y) => { const q = y.group.userData, m = f.citrus * (1 + f.slice * 0.25); y.group.position.set(q.x * m, q.y * m, q.z); y.group.rotation.set(0.5 + q.i * 0.6 + f.slice + sin(time * 0.5 + q.i) * 0.12, -0.5 + q.i * 0.5, f.slice * 2 + q.i + sw); y.burst(max(0, f.slice - 0.5) * 0.5); });
+      sun.burst(f.slice); sun.group.rotation.set(0, mouse.x * 0.06, -f.citrus * 2.2 - f.slice * 0.9 - time * 0.05); sun.group.scale.setScalar(max(0.001, 2.75 * f.citrus)); sun.group.position.z = -2.6;
+      yuzu.forEach((y) => { const q = y.group.userData, k = min(1, max(0, f.swirl * 1.4 - q.i * 0.1)), e = 1 - (1 - k) ** 3, ang = q.a + (1 - e) * 3.4 + 0.05 * sin(time * 0.3 + q.i); y.group.visible = k > 0.001;
+        y.group.position.set(cos(ang) * q.d * e * (tall ? 0.45 : sx), sin(ang) * q.d * e * 0.52, q.z * e - 2.4 * (1 - e)); y.group.rotation.set(0.35 + 0.25 * sin(q.i * 2 + time * 0.4), -0.4 + q.i * 0.3, -e * 3.5 - q.i - time * 0.12); y.group.scale.setScalar(max(0.001, [0.62, 0.74, 0.5, 0.5, 0.6][q.i] * min(1, e * 1.6))); y.burst(0); });
+      whirl.visible = f.juice > 0.01; whirl.material.uniforms.grow.value = f.juice; whirl.material.uniforms.time.value = time; whirl.position.y = -0.1 + sw * 0.2;
     }
     if (G.mango.visible) {
       const m = 1 - f.mango; pour.grow(f.pour); pour.group.rotation.y = sin(time * 0.25) * 0.08 + f.pour * 0.5;
@@ -166,5 +166,5 @@ export async function createWorld(canvas, onStep = () => {}) {
   scene.traverse((o) => { o.frustumCulled = o.userData.cull; });
   for (const t of back.tex) renderer.initTexture(t);
  
-  return { S, render, resize, layout, setQuality, mouse, renderer, get dpr() { return dpr; }, LID_Y, MOUTH_Z, TUNNEL };
+  return { S, render, resize, layout, setQuality, mouse, renderer, get dpr() { return dpr; } };
 }

@@ -2,7 +2,7 @@
 
 A one-page film about a fizzy drink, with a working preorder system behind it.
 
-**The idea:** the can is the club, and you enter through the tab. The page starts at 31° with melting letters and refreezes as you scroll down to 2°.
+**The idea:** a short film you can shop. Press Play and it pauses at every can so you can buy, or scroll at your own speed, forwards or back. The page starts at 31° with melting letters and refreezes on the way down to 2°.
 
 ## Run it
 
@@ -27,13 +27,13 @@ npm run dev -- --port 5180
 
 ## Where things are
 
-- `src/film.js`: the scroll timeline. Every scene's timing is here.
+- `src/film.js`: the scroll timeline and the player. Every scene's timing is here; `STOPS` is where Play pauses.
 - `src/intro.js`: the opening. Its wheel is a real loading bar.
 - `src/flavors.js`: names, colours and order of the six flavors.
 - `src/world/`: the 3D. `can.js` shape and condensation, `label.js` artwork, `studio.js` lighting, `fruit.js` ingredients.
   Hand-written shaders: `backdrop.js` (rooms, melting type, transitions) and `matter.js` (pulp, juice, ice, petals, skins).
   `paint.worker.js` paints textures off the main thread so scrolling and the opening stay smooth.
-- `src/club.js`: cart, login, details, preorders, inbox. `src/admin.js`: back office.
+- `src/club.js`: buy controls, cart, login, details, preorders, inbox. `src/admin.js`: back office.
 - `supabase/migrations/`: tables, access rules and prices.
 - `tools/`: re-renders the still can images after a label change.
 

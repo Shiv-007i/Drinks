@@ -25,10 +25,24 @@ export function citrusSlice(env, { light, deep, rind, pith = '#ffe9cf' }) {
   ring.add(new THREE.Mesh(profile(0.905, 0.965, -0.02, 0.1, 0.02), matter('', env, { a: pith, b: '#f0c79c', c: null, rough: 0.7, coat: 0.3 })), new THREE.Mesh(profile(0.962, 1.03, -0.035, 0.115, 0.012), matter('', env, { a: rind, b: rind, c: null, rough: 0.25, bump: 1 })));
   group.add(ring);
   return { group, ring, burst(v) {
-    segs.forEach((m, i) => { const k = v * (0.5 + ((i * 7) % 5) * 0.16);
-      m.position.set(cos(m.userData.a) * k, sin(m.userData.a) * k, v * (((i * 3) % 4) * 0.3 - 0.1)); m.rotation.set(v * (i % 2 ? 0.45 : -0.35), v * (i % 3 ? -0.45 : 0.5), v * 0.15 * ((i % 3) - 1)); });
-    ring.scale.setScalar(1 + v * 0.42);
+    segs.forEach((m, i) => { const q = min(1, max(0, v * 1.7 - ((N - i) % N) * 0.07)), k = q * q * (3 - 2 * q), a = m.userData.a;
+      m.position.set(cos(a) * k * 0.3, sin(a) * k * 0.3, k * 0.12); m.rotation.set(sin(a) * k * 0.22, -cos(a) * k * 0.22, 0); });
+    ring.scale.setScalar(1 + v * 0.3);
   } };
+}
+
+// A ribbon of juice, shaped entirely in the vertex shader. grow: 0..1
+export function juice(env, a, b) {
+  const m = matter('JUICE', env, { a, b, rough: 0.05, side: THREE.DoubleSide }); m.uniforms.grow = { value: 0 };
+  m.vertexShader = `uniform float time, grow; varying vec3 vP, vNo, vN, vW; varying vec2 vUv; varying vec3 vC;
+vec3 at(vec2 q){ float a = 2.6 + q.x * grow * 7.4 + time * .35, w = q.y * 6.28318, taper = smoothstep(0., .12, q.x) * smoothstep(1., .8, q.x);
+  float R = 2.2 + .2 * sin(a * 2. - time * .7) + .08 * sin(a * 5. + time * 1.3), y = .3 * sin(a * 3. - time * .9) + .1 * sin(a * 7. + time * 1.6);
+  float h = taper * (.15 + .08 * sin(a * 4. - time * 1.1) + .045 * sin(a * 9. + time * 1.9)) + .001;
+  return vec3(cos(a), 0., sin(a)) * (R + cos(w) * h * 1.5) + vec3(0., y + sin(w) * h, 0.); }
+void main(){ vec3 p = at(uv), n = cross(at(uv + vec2(.002, 0.)) - p, at(uv + vec2(0., .02)) - p); vec3 c = (at(uv) + at(uv + vec2(0., .5))) * .5; if (dot(n, p - c) < 0.) n = -n;
+  vP = p; vNo = n; vUv = uv; vC = vec3(1.); vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = mat3(modelMatrix) * normalize(n); gl_Position = projectionMatrix * viewMatrix * w; }`;
+  m.fragmentShader = m.fragmentShader.replace('if (!gl_FrontFacing) N = -N;', '');
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 260, 16), m); mesh.frustumCulled = false; return mesh;
 }
 
 /* ---- Mango ---- */
@@ -141,7 +155,7 @@ export function berryWall(env, cols = 11, rows = 9) {
   for (let i = 0; i < cols * rows; i++) mesh.setColorAt(i, (i * 7919) % 11 === 0 ? pink : blue);
   const noise = (c, t) => { const s = sin(c * 127.1 + t * 311.7) * 43758.5; return s - floor(s); };
   return { mesh, play(level, time) {
-    const tick = floor(time * 6), f = min(1, (time * 6 - tick) * 2.2);          // hold, jump, hold
+    const beat = time * 1.7, tick = floor(beat), g = beat - tick, f = g * g * g * (g * (6 * g - 15) + 10);   // breathes like a slow equaliser
     for (let c = 0; c < cols; c++) { const h = (0.2 + 0.8 * (noise(c, tick) * (1 - f) + noise(c, tick + 1) * f)) * level * rows;
       for (let r = 0; r < rows; r++) place(mesh, c * rows + r, (o) => { o.position.set((c - 8) * 0.72, -3.1 + r * 0.7, 0); o.rotation.set(1.15 + 0.3 * sin(c * 3 + r), 0, 0.5 * sin(c + r * 2)); o.scale.setScalar(max(min(1, max(0, h - r)) * 0.325, 1e-4)); }); }
     mesh.instanceMatrix.needsUpdate = true; } };
