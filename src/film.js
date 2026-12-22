@@ -18,6 +18,9 @@ export function fitType() {
     el.style.fontSize = '100px'; range.selectNodeContents(el);
     const w = range.getBoundingClientRect().width; if (w) el.style.fontSize = `${(100 * full * el.dataset.fit) / w}px`;
   }
+  for (const el of $$('[data-fill]')) {                   // poster names fill their poster
+    el.style.fontSize = '50px'; const w = el.getBoundingClientRect().width; if (w) el.style.fontSize = `${(50 * el.parentElement.clientWidth) / w}px`;
+  }
 }
 
 export function startFilm(world) {
@@ -155,10 +158,27 @@ export function startFilm(world) {
   on(window, 'resize', onResize); onResize(); gsap.ticker.add(tick);
 
   const glide = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
-  function jump(id, now) { return lenis.scrollTo(id in MARKS ? st.start + (MARKS[id] / LENGTH) * (st.end - st.start) : $(`#${id}`), now ? { immediate: true, force: true } : { duration: 1.9, easing: glide }); }
+  // Going far away is a cut, not a rewind: six stripes close, we change place behind them, they open again
+  const cutEl = $('#cut'), I = S.intro; cutEl.replaceChildren(...IDS.map((id) => { const d = document.createElement('i'); d.style.background = FLAVORS[id].room; return d; }));
+  const whirl = () => gsap.fromTo(I, { ry: Math.PI * 2 }, { ry: 0, duration: 1.7, ease: 'power3.out', overwrite: true });
+  const wipe = (from, to, easing) => Promise.all([...cutEl.children].map((d, i) => d.animate([{ transform: from }, { transform: to }], { duration: 380, delay: i * 38, easing, fill: 'both' }).finished));
+  let cutting = false;
+  async function jump(id, now) {
+    const y = id in MARKS ? yAt(MARKS[id]) : $(`#${id}`).offsetTop, far = Math.abs(y - lenis.scroll) / H, land = () => { lenis.scrollTo(y, { immediate: true, force: true }); const late = touch && st.getTween(); if (late) late.progress(1); };
+    if (now) return land(); if (cutting) return;
+    if (far < 0.02) return id === 'door' && whirl();
+    if (far < 1.6) return lenis.scrollTo(y, { duration: 1.3, easing: glide });
+    cutting = true; cutEl.classList.add('on');
+    try {
+      await wipe('translateY(101%)', 'translateY(0)', 'cubic-bezier(.65,0,.3,1)'); land();
+      for (let i = 0; i < 3; i++) await new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 60); });   // the new place is drawn before we reveal it
+      if (id === 'door') whirl();
+      await wipe('translateY(0)', 'translateY(-101%)', 'cubic-bezier(.65,0,.3,1)');
+    } finally { cutEl.classList.remove('on'); for (const d of cutEl.children) d.getAnimations().forEach((a) => a.cancel()); cutting = false; }
+  }
   on(document, 'click', (e) => {
     const a = e.target.closest('a[href^="#"]'); if (!a || a.hash.length < 2) return;
-    e.preventDefault(); pause(); const skip = a.classList.contains('skip'); jump(a.hash.slice(1), skip); if (skip) $('#order-form button')?.focus({ preventScroll: true });
+    e.preventDefault(); pause(); const skip = a.classList.contains('skip'); jump(a.hash.slice(1), skip); if (skip) $('#picks button')?.focus({ preventScroll: true });
   });
   if (/^#[a-z]+$/.test(location.hash) && $(location.hash)) jump(location.hash.slice(1), true);
 

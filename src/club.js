@@ -1,5 +1,7 @@
 import { db, ask, money, when, h } from './api.js';
 import { FLAVORS, IDS } from './flavors.js';
+import { posterArt, fillBox, wakePosters } from './shop.js';
+import { fitType } from './film.js';
 
 const $ = (s) => document.querySelector(s);
 const dialog = $('#club'), body = $('#club-body');
@@ -28,21 +30,30 @@ document.querySelectorAll('[data-buy]').forEach((el) => {
     !shelf && h('button', { type: 'button', class: 'pill now', onclick: () => checkout({ [id]: qty }) }, 'Buy now')].filter(Boolean));
 });
 
-const rowPicks = {};
-$('#picks').append(...IDS.map((id) => h('li', {},
-  h('img', { src: `/cans/${id}.webp`, alt: '', loading: 'lazy' }),
-  h('div', {}, h('h3', {}, FLAVORS[id].name), h('p', {}, FLAVORS[id].taste), h('p', { 'data-price': id }, 'Six-pack')),
-  rowPicks[id] = stepper(id, () => cart[id], (n) => setCart(id, n)))));
+// The poster wall. A poster's button turns into a stepper once that flavour is in the cart.
+const posters = {};
+$('#picks').append(...IDS.map((id) => {
+  const F = FLAVORS[id], light = id === 'cherry' || id === 'berry', pick = stepper(id, () => cart[id], (n) => setCart(id, n));
+  const first = h('button', { type: 'button', class: 'pill', 'aria-label': `Add ${F.name} to cart`, onclick: () => { add(id, 1); pick.lastChild.focus({ preventScroll: true }); } }, 'Add to cart');
+  posters[id] = () => { const was = pick.contains(document.activeElement); pick.sync(); first.hidden = cart[id] > 0; pick.hidden = !cart[id]; if (was && pick.hidden) first.focus({ preventScroll: true }); };
+  return h('li', { class: `poster ${id}`, style: `--room:${F.room};--type:${F.type};--ink:${F.text};--btn:${F.text};--btn-ink:${light ? F.room : '#fff'}` }, posterArt(id),
+    h('h3', { 'aria-label': F.name }, F.name.split(' ').map((w) => h('span', { 'data-fill': true, 'aria-hidden': 'true' }, w.toUpperCase()))),
+    h('div', { class: 'sticker' }, h('img', { src: `/cans/${id}.webp`, alt: '', loading: 'lazy' })),
+    h('div', { class: 'poster-buy' }, h('p', { class: 'taste' }, F.taste), h('p', { 'data-price': id }, 'Six-pack'), first, pick));
+}));
+fitType(); wakePosters();
+$('#mix-add').addEventListener('click', () => { const fit = IDS.filter((id) => cart[id] < 24); for (const id of fit) cart[id]++; drawCart(); bump(); toast(fit.length ? 'Added one of each' : 'Your cart is full'); });
 
 function setCart(id, n) { cart[id] = Math.min(24, Math.max(0, n)); drawCart(); }
+function bump() { const badge = $('#cart-count'); badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
 function add(id, n) {
   const room = 24 - cart[id], took = Math.min(n, room); setCart(id, cart[id] + took);
-  const badge = $('#cart-count'); badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
+  bump();
   toast(took ? `Added ${packs(took)} of ${FLAVORS[id].name}${took < n ? '. 24 is the most per flavor' : ''}` : `You already have 24 of ${FLAVORS[id].name}, the most we allow`);
 }
 function drawCart() {
   try { localStorage.setItem('fizz-cart', JSON.stringify(cart)); } catch { /* private window */ }
-  for (const id of IDS) rowPicks[id].sync();
+  for (const id of IDS) posters[id](); fillBox(cart);
   const n = count(), badge = $('#cart-count'); badge.hidden = !n; badge.textContent = n;
   $('#ticket-line').textContent = n ? `Admit one, plus ${n * 6} cans.` : 'Admit one. Pick some cans.';
   $('#ticket-items').replaceChildren(...has(cart).map((id) => h('li', {}, h('span', {}, `${cart[id]} × ${FLAVORS[id].name}`), h('span', {}, money(cart[id] * (prices[id] || 0))))));
@@ -62,7 +73,6 @@ function cartRoom(redraw) {
   body.dataset.room = 'cart'; if (key) (body.querySelector(`[data-key="${key}"]`) || $('#club-title')).focus();
 }
 $('#open-cart').addEventListener('click', () => cartRoom());
-$('#order-form').addEventListener('submit', (e) => e.preventDefault());
 
 $('#password').addEventListener('input', (e) => {
   const v = e.target.value.trim().toLowerCase(), right = v === 'stay cold';
@@ -126,7 +136,7 @@ const address = (p) => [p.full_name, p.address_line1, p.address_line2, [p.city, 
 function checkout(items) {
   const mine = items || cart, again = () => checkout(items);
   if (closed) return toast('The shop is closed right now. Try again in a minute.');
-  if (!count(mine)) { toast('Pick at least one six-pack first'); $('#picks .stepper button:last-child').focus(); return; }
+  if (!count(mine)) { toast('Pick at least one six-pack first'); $('#picks button').focus(); return; }
   if (!user) return login(again, true);
   if (!profile) return details(again);
   open('Look right?',
@@ -204,6 +214,6 @@ $('#open-privacy').addEventListener('click', () => open('Privacy',
 drawCart();
 try {
   for (const f of await ask(db.from('flavors').select())) { prices[f.id] = f.price_cents; document.querySelectorAll(`[data-price=${f.id}]`).forEach((el) => { el.textContent = `${money(f.price_cents)} for six`; }); }
-  drawCart();
+  $('#mix-price').textContent = money(IDS.reduce((n, id) => n + (prices[id] || 0), 0)); drawCart();
   const { data } = await db.auth.getSession(); if (data.session) await setUser(data.session.user);
 } catch (e) { console.warn(e); closed = true; $('#checkout').disabled = true; $('#ticket-line').textContent = "The shop is closed right now. Try again in a minute."; }

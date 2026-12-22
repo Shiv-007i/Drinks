@@ -6,7 +6,7 @@ const fonts = ['100px "Climate Crisis Variable"', '700 40px "Familjen Grotesk Va
 
 await Promise.allSettled(fonts.map((f) => document.fonts.load(f)));
 fitType();
-addEventListener('resize', () => { if (!root.classList.contains('moving')) fitType(); });
+let resized; addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(fitType, 80); });
 const club = () => import('./club.js').catch((e) => console.error('Preorders could not start', e));
 
 // index.html adds .loading only when motion is welcome. Otherwise the page stays as designed posters (also at ?still).

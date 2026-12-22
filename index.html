@@ -17,7 +17,7 @@
   <header class="bar">
     <a class="logo" href="#door">Fizz Club</a>
     <nav aria-label="Main">
-      <a href="#citrus">Flavors</a>
+      <a href="#door">Flavors</a>
       <a href="#preorder">Shop all</a>
       <button type="button" id="open-inbox" hidden>Inbox<span id="unread" hidden></span></button>
       <button type="button" id="open-account">Log in</button>
@@ -117,14 +117,21 @@
     </div>
 
     <section class="order" id="preorder" aria-labelledby="order-title">
-      <h2 id="order-title" class="giant" data-fit=".9">LAST CALL</h2>
+      <div class="drips" aria-hidden="true"><svg viewBox="0 0 100 130" preserveAspectRatio="none"><path fill="#ff5a1c" d="M0 0H100V14C100 24 80 10 78 26V43.199999999999996a10.5 10.5 0 0 1-21 0V24C54 12 46 12 42 28V88a9 9 0 0 1-18 0V26C22 12 0 26 0 14Z"/></svg><svg viewBox="0 0 100 130" preserveAspectRatio="none"><path fill="#ffb70f" d="M0 0H100V14C100 24 68 10 66 26V69.12a10.5 10.5 0 0 1-21 0V24C42 12 34 12 30 28V46a9 9 0 0 1-18 0V26C10 12 0 26 0 14Z"/></svg><svg viewBox="0 0 100 130" preserveAspectRatio="none"><path fill="#4d0417" d="M0 0H100V14C100 24 86 10 84 26V50.4a10.5 10.5 0 0 1-21 0V24C60 12 52 12 48 28V112a9 9 0 0 1-18 0V26C28 12 0 26 0 14Z"/></svg><svg viewBox="0 0 100 130" preserveAspectRatio="none"><path fill="#ffcad4" d="M0 0H100V14C100 24 72 10 70 26V63.36a10.5 10.5 0 0 1-21 0V24C46 12 38 12 34 28V60a9 9 0 0 1-18 0V26C14 12 0 26 0 14Z"/></svg><svg viewBox="0 0 100 130" preserveAspectRatio="none"><path fill="#00a86b" d="M0 0H100V14C100 24 76 10 74 26V33.12a10.5 10.5 0 0 1-21 0V24C50 12 42 12 38 28V96a9 9 0 0 1-18 0V26C18 12 0 26 0 14Z"/></svg><svg viewBox="0 0 100 130" preserveAspectRatio="none"><path fill="#2320e6" d="M0 0H100V14C100 24 84 10 82 26V80.64a10.5 10.5 0 0 1-21 0V24C58 12 50 12 46 28V70a9 9 0 0 1-18 0V26C26 12 0 26 0 14Z"/></svg></div>
+      <h2 id="order-title" class="giant" data-fit=".94">LAST CALL</h2>
+      <ul class="posters" id="picks"></ul>
+      <div class="mix">
+        <div class="mix-cans" aria-hidden="true"><img src="/cans/citrus.webp" alt="" loading="lazy"><img src="/cans/mango.webp" alt="" loading="lazy"><img src="/cans/cherry.webp" alt="" loading="lazy"><img src="/cans/lychee.webp" alt="" loading="lazy"><img src="/cans/mint.webp" alt="" loading="lazy"><img src="/cans/berry.webp" alt="" loading="lazy"></div>
+        <div class="mix-copy"><h3>Can't choose? Take one of each.</h3><p>Six packs, thirty-six cans, no regrets. <b id="mix-price"></b></p><button type="button" class="pill big" id="mix-add">Add one of each</button></div>
+      </div>
       <div class="order-grid">
-        <form id="order-form">
-          <ul class="picks" id="picks"></ul>
+        <div>
+          <div class="carton"><div class="box" id="box" aria-hidden="true"></div><div class="carton-front"><span aria-hidden="true">FIZZ CLUB</span></div></div>
+          <p id="box-says" role="status"></p>
           <label class="password">Tonight's password, if you found it
             <input id="password" autocomplete="off" spellcheck="false" maxlength="30"></label>
           <p id="password-says" role="status"></p>
-        </form>
+        </div>
         <aside class="ticket" id="ticket" aria-label="Your club pass">
           <div class="ticket-main">
             <p class="ticket-name">Fizz Club</p>
@@ -147,6 +154,7 @@
     <nav aria-label="Footer"><button type="button" id="open-privacy">Privacy</button><a href="#door">Back outside, where it's warm</a></nav>
   </footer>
 
+  <div id="cut" aria-hidden="true"></div>
   <dialog id="club" aria-labelledby="club-title"><button type="button" class="close" aria-label="Close">×</button><div id="club-body"></div></dialog>
   <p id="toast" role="status"></p>
   <script type="module" src="/src/main.js"></script>
