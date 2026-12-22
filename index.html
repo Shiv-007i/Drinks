@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fizz Club: crack open the cold</title>
+  <meta name="description" content="A sparkling drink with a door policy. Scroll into the can, meet three flavors and preorder yours.">
+  <meta name="theme-color" content="#ff9dc4">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <a class="skip" href="#preorder">Skip to preorder</a>
+
+  <header class="bar">
+    <a class="logo" href="#door">Fizz Club</a>
+    <nav aria-label="Main">
+      <a href="#citrus">Flavors</a>
+      <button type="button" id="open-inbox" hidden>Inbox<span id="unread" hidden></span></button>
+      <button type="button" id="open-account">Log in</button>
+      <a class="pill" href="#preorder">Preorder<span id="cart-count" hidden></span></a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="film" id="film">
+      <div class="stage">
+        <section class="scene" id="door" data-scene="door">
+          <div class="backdrop">
+            <h1 class="giant door-type" aria-label="Crack open the cold">
+              <span class="l1" data-fit=".52" aria-hidden="true">CRACK</span>
+              <span class="l2" data-fit=".44" aria-hidden="true">OPEN</span>
+              <span class="l3" data-fit=".95" aria-hidden="true">THE COLD</span>
+            </h1>
+          </div>
+          <img class="still-can" src="/cans/citrus.webp" alt="A Citrus Riot can, red with Fizz Club in huge letters">
+          <div class="copy door-copy">
+            <p>It's 31° out here.<br>The club is inside the can.</p>
+            <p class="hint">Scroll to pull the tab</p>
+          </div>
+        </section>
+
+        <section class="scene" id="citrus" data-scene="citrus">
+          <div class="backdrop"><h2 class="giant citrus-type" aria-label="Citrus Riot">
+            <span class="l1" data-fit=".66" data-letters aria-hidden="true">CITRUS</span><span class="l2" data-fit=".5" data-letters aria-hidden="true">RIOT</span></h2></div>
+          <img class="still-can" src="/cans/citrus.webp" alt="" loading="lazy">
+          <div class="copy room-copy"><p class="taste">Blood orange + yuzu</p>
+            <p>Sharp first, sweet later, gone before you've forgiven it.</p>
+            <button type="button" class="pill" data-add="citrus">Add a six-pack</button></div>
+        </section>
+
+        <section class="scene" id="mango" data-scene="mango">
+          <div class="backdrop"><h2 class="giant mango-type" aria-label="Mango Volt">
+            <span class="l1" data-fit=".72" data-letters aria-hidden="true">MANGO</span><span class="l2" data-fit=".6" data-letters aria-hidden="true">VOLT</span></h2></div>
+          <img class="still-can" src="/cans/mango.webp" alt="A Mango Volt can, golden with waves of magenta" loading="lazy">
+          <div class="copy room-copy"><p class="taste">Mango + passionfruit</p>
+            <p>Moves like syrup. Hits like somebody found the light switch.</p>
+            <button type="button" class="pill" data-add="mango">Add a six-pack</button></div>
+        </section>
+
+        <section class="scene" id="berry" data-scene="berry">
+          <div class="backdrop"><h2 class="giant berry-type" aria-label="Berry Static">
+            <span class="l1" data-fit=".6" data-letters aria-hidden="true">BERRY</span><span class="l2" data-fit=".66" data-letters aria-hidden="true">STATIC</span></h2></div>
+          <img class="still-can" src="/cans/berry.webp" alt="A Berry Static can, cobalt blue with broken pink scan lines" loading="lazy">
+          <div class="copy room-copy"><p class="taste">Blueberry + raspberry</p>
+            <p>Tastes like the half second before the chorus comes in.</p>
+            <button type="button" class="pill" data-add="berry">Add a six-pack</button></div>
+        </section>
+
+        <section class="scene" id="freeze" data-scene="freeze">
+          <div class="backdrop"><p class="giant freeze-type" data-fit=".84" aria-hidden="true">2°</p></div>
+          <img class="still-can" src="/cans/berry-cold.webp" alt="The Berry Static can covered in frost and water drops" loading="lazy">
+          <div class="copy freeze-copy"><h2>Served at two degrees.</h2>
+            <p>Cold enough that the can does the sweating for you.</p></div>
+        </section>
+
+        <section class="scene" id="lineup" data-scene="lineup">
+          <div class="backdrop bands" aria-hidden="true"><i style="--c:#ff5a1c"></i><i style="--c:#ffb70f"></i><i style="--c:#2320e6"></i></div>
+          <div class="still-row"><img src="/cans/citrus.webp" alt="" loading="lazy"><img src="/cans/mango.webp" alt="" loading="lazy"><img src="/cans/berry.webp" alt="" loading="lazy"></div>
+          <div class="copy lineup-copy">
+            <h2>Everyone's here. <span class="spin-word">Spin them.</span></h2>
+            <div class="spinners">
+              <button type="button" class="pill" data-spin="citrus">Turn Citrus around</button>
+              <button type="button" class="pill" data-spin="mango">Turn Mango around</button>
+              <button type="button" class="pill" data-spin="berry">Turn Berry around</button>
+            </div>
+          </div>
+        </section>
+
+        <canvas id="gl" aria-hidden="true"></canvas>
+        <p class="temp" aria-hidden="true"><b id="temp">31°</b></p>
+      </div>
+    </div>
+
+    <section class="order" id="preorder" aria-labelledby="order-title">
+      <h2 id="order-title" class="giant" data-fit=".9">LAST CALL</h2>
+      <div class="order-grid">
+        <form id="order-form">
+          <ul class="picks" id="picks"></ul>
+          <label class="password">Tonight's password, if you found it
+            <input id="password" autocomplete="off" spellcheck="false" maxlength="30"></label>
+          <p id="password-says" role="status"></p>
+        </form>
+        <aside class="ticket" id="ticket" aria-label="Your club pass">
+          <div class="ticket-main">
+            <p class="ticket-name">Fizz Club</p>
+            <p class="ticket-line" id="ticket-line">Admit one. Pick some cans.</p>
+            <ul id="ticket-items"></ul>
+            <p class="ticket-total"><span>Total</span> <b id="ticket-total">$0.00</b></p>
+          </div>
+          <div class="ticket-stub">
+            <p><strong>Payments are coming soon.</strong> Preorder now and we'll save your cans. You won't be charged today.</p>
+            <button type="button" class="pill big" id="checkout">Preorder</button>
+          </div>
+          <div class="stamp" id="stamp" hidden>Knew the password</div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Fizz Club is a made-up drink and this is a demo. Nothing will be charged or shipped.</p>
+    <nav aria-label="Footer"><button type="button" id="open-privacy">Privacy</button><a href="#door">Back outside, where it's warm</a></nav>
+  </footer>
+
+  <dialog id="club" aria-labelledby="club-title"><button type="button" class="close" aria-label="Close">×</button><div id="club-body"></div></dialog>
+  <p id="toast" role="status"></p>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

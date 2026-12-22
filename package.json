@@ -1,0 +1,26 @@
+{
+  "name": "fizz-club",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "db:start": "supabase start -x studio,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "test": "node --env-file=.env --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/climate-crisis": "^5.3.1",
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "gsap": "^3.15.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "supabase": "^3.7.0",
+    "vite": "^8.4.5"
+  }
+}

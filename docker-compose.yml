@@ -1,0 +1,7 @@
+# npm run db:start first, then: docker compose --env-file .env up --build
+services:
+  site:
+    build:
+      context: .
+      args: { VITE_SUPABASE_URL: "${VITE_SUPABASE_URL}", VITE_SUPABASE_KEY: "${VITE_SUPABASE_KEY}" }
+    ports: ["127.0.0.1:8080:80"]
