@@ -18,15 +18,56 @@ const ART = {
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };   // only ever given the strings above
 export const posterArt = (id) => el(`<svg class="art" viewBox="-200 -200 400 400" aria-hidden="true">${ART[id]()}</svg>`);
 
-// The box, seen from above: every six-pack in the cart is six lids in it
-const SHOWN = 12, had = {};
-export function fillBox(cart) {
-  const box = document.querySelector('#box'), all = IDS.flatMap((id) => Array.from({ length: cart[id] }, (_, i) => ({ id, fresh: i >= (had[id] ?? 24) }))), extra = Math.max(0, all.length - SHOWN);
-  for (const id of IDS) had[id] = cart[id];
-  box.replaceChildren(...Array.from({ length: SHOWN }, (_, i) => {
-    const p = all[i], d = document.createElement('div'); d.className = `pack${p ? '' : ' none'}${p?.fresh ? ' fresh' : ''}`; if (p) d.style.setProperty('--c', FLAVORS[p.id].room); d.innerHTML = '<i></i>'.repeat(6); return d;
+// The can, redrawn as flat print: outline, ink, lettering, two strips of light
+const BODY = 'M36 34H164C176 54 188 60 188 82V290C188 312 178 320 166 338H34C22 320 12 312 12 290V82C12 60 24 54 36 34Z', SHAPE = `<path d="${BODY}"/><rect x="29" y="10" width="142" height="22" rx="9"/><rect x="36" y="334" width="128" height="18" rx="8"/>`;
+let made = 0;
+export function flatCan(id) {
+  const F = FLAVORS[id], k = `can${made++}`, line = (word, x) => `<text transform="translate(${x} 312) rotate(-90)" font-size="92" textLength="244" lengthAdjust="spacingAndGlyphs">${word}</text>`;
+  return el(`<svg class="flat-can" viewBox="-10 0 226 372" aria-hidden="true"><clipPath id="${k}"><path d="${BODY}"/></clipPath>
+    <g transform="translate(9 11)" opacity=".28" stroke="#000" stroke-width="13" stroke-linejoin="round">${SHAPE}</g><g fill="#fff" stroke="#fff" stroke-width="13" stroke-linejoin="round">${SHAPE}</g>
+    <rect x="36" y="334" width="128" height="18" rx="8" fill="#9aa7af"/><path d="M34 34L40 24H160L166 34Z" fill="#aab6bd"/><rect x="29" y="10" width="142" height="17" rx="8" fill="#d6dde1"/><rect x="46" y="14" width="62" height="5" rx="2.5" fill="#fff"/>
+    <g clip-path="url(#${k})"><rect width="200" height="372" fill="${F.field}"/><g transform="translate(118 236) scale(.72)" opacity="${{ citrus: 0.42, lychee: 0.4, mint: 0.45, mango: 0.75 }[id] || 1}">${ART[id]()}</g><rect y="318" width="200" height="30" fill="#c3ccd2"/><rect y="314" width="200" height="6" fill="${F.deep}"/>
+    <g fill="${F.ink}" font-family="Climate Crisis Variable" style="font-variation-settings:'YEAR' 1979">${line('FIZZ', 93)}${line('CLUB', 171)}</g><rect x="24" y="30" width="11" height="320" fill="#fff" opacity=".5"/><rect x="174" y="30" width="20" height="320" opacity=".16"/></g></svg>`);
+}
+
+export const rays = () => el(`<svg class="rays" viewBox="-100 -100 200 200" aria-hidden="true">${times(36, (i) => `<path fill="${FLAVORS[IDS[i % 6]].room}" d="M0 0L${at(140, (i / 36) * TAU)}L${at(140, ((i + 1.04) / 36) * TAU)}Z"/>`)}</svg>`);
+
+// Payments, for now: a sign on the till
+export const paymentSign = () => el(`<svg class="sign" viewBox="0 0 520 300" role="img" aria-label="Payments are coming soon"><g transform="rotate(9 400 190)"><rect x="276" y="106" width="226" height="144" rx="18" fill="#2320e6"/><rect x="276" y="134" width="226" height="28" fill="#0a0560"/><rect x="298" y="184" width="42" height="30" rx="6" fill="#ffc21f"/><circle cx="446" cy="214" r="19" fill="#ff2f86"/><circle cx="470" cy="214" r="19" fill="#ffc21f" opacity=".9"/></g>
+  <g class="swing"><path d="M52 122L190 24L328 122" fill="none" stroke="#4a0410" stroke-width="7" stroke-linejoin="round"/><rect x="20" y="118" width="340" height="150" rx="20" fill="#4a0410" transform="translate(8 9)"/><rect x="20" y="118" width="340" height="150" rx="20" fill="#ffb70f"/><rect x="33" y="131" width="314" height="124" rx="12" fill="none" stroke="#4a0410" stroke-width="4"/>
+  <g fill="#b30a12" font-family="Climate Crisis Variable" text-anchor="middle" style="font-variation-settings:'YEAR' 1979"><text x="190" y="190" font-size="46" textLength="270" lengthAdjust="spacingAndGlyphs">COMING</text><text x="190" y="240" font-size="46" textLength="270" lengthAdjust="spacingAndGlyphs">SOON</text></g></g><circle cx="190" cy="24" r="11" fill="#b30a12"/></svg>`);
+
+// The bento: each layer holds twelve six-packs. A full layer slides aside to show the one below, seen from above.
+const FITS = 12, line = []; let layer = 0, wanted = 0, seen = false, trays = [];
+const bento = document.querySelector('#box'), says = document.querySelector('#box-says'), nav = document.querySelector('#layers'), [up, down] = nav.querySelectorAll('button');
+function lids(tray, k, fresh) {
+  if (Math.abs(k - layer) > 1 && Math.abs(k - wanted) > 1) return tray.replaceChildren();
+  tray.replaceChildren(...Array.from({ length: FITS }, (_, i) => {
+    const n = k * FITS + i, id = line[n], d = document.createElement('div'); d.className = `pack${id ? '' : ' none'}${id && n >= fresh ? ' fresh' : ''}`; if (id) d.style.setProperty('--c', FLAVORS[id].room); d.innerHTML = '<i></i>'.repeat(6); return d;
   }));
-  document.querySelector('#box-says').textContent = !all.length ? 'Your box is empty. Pick a poster and watch it fill.' : `${all.length * 6} cans in your box${extra ? `, ${extra * 6} of them hiding underneath` : ''}.`;
+}
+function place(fresh = Infinity) {
+  trays.forEach((t, k) => { lids(t, k, fresh); t.classList.toggle('aside', k < layer); });
+  nav.hidden = trays.length < 2; up.disabled = !layer; down.disabled = layer >= trays.length - 1; nav.querySelector('span').textContent = `Layer ${layer + 1} of ${trays.length}`;
+}
+function goLayer(k, fresh) { wanted = Math.min(trays.length - 1, Math.max(0, k)); if (!seen) return; place(); layer = wanted; void bento.offsetWidth; place(fresh); }
+export function fillBox(cart) {
+  const before = line.length; let first = Infinity;
+  for (const id of IDS) { let n = line.filter((x) => x === id).length; for (; n < cart[id]; n++) { first = Math.min(first, line.length); line.push(id); } for (; n > cart[id]; n--) line.splice(line.lastIndexOf(id), 1); }
+  const need = Math.max(1, Math.ceil(line.length / FITS));
+  while (trays.length < need) { const t = document.createElement('div'); t.className = 'tray'; t.style.zIndex = 50 - trays.length; trays.push(t); bento.append(t); }
+  while (trays.length > need) trays.pop().remove();
+  layer = Math.min(layer, need - 1); wanted = Math.min(wanted, need - 1); place(first);
+  if (line.length > before) goLayer(Math.floor((line.length - 1) / FITS), first);
+  says.textContent = !line.length ? 'Your box is empty. Pick a poster and watch it fill.' : `${line.length * 6} cans in your box${need > 1 ? `, packed in ${need} layers` : ''}.`;
+}
+up.addEventListener('click', () => goLayer(layer - 1)); down.addEventListener('click', () => goLayer(layer + 1));
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && wanted !== layer) setTimeout(() => goLayer(wanted), 450); }, { threshold: 0.35 }).observe(bento);   // layers slide when you can see them
+{ // drag a layer from side to side
+  let x0 = null, t = null, dx = 0; const free = () => { if (t) { t.style.transition = t.style.transform = ''; } t = null; x0 = null; };
+  bento.addEventListener('pointerdown', (e) => { if (trays.length > 1) { x0 = e.clientX; dx = 0; bento.setPointerCapture(e.pointerId); } });
+  bento.addEventListener('pointermove', (e) => { if (x0 === null) return; dx = e.clientX - x0; const next = dx < 0 ? trays[layer + 1] && trays[layer] : trays[layer - 1]; if (t && t !== next) { t.style.transition = t.style.transform = ''; } t = next; if (t) { t.style.transition = 'none'; t.style.transform = dx < 0 ? `translateX(${dx}px)` : `translateX(calc(-100% - 8px + ${dx}px))`; } });
+  bento.addEventListener('pointerup', () => { const go = Math.abs(dx) > 60 && t ? (dx < 0 ? 1 : -1) : 0; free(); if (go) goLayer(layer + go); }); bento.addEventListener('pointercancel', free);
 }
 
 // Posters spring to life the first time they come into view

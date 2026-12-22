@@ -1,6 +1,6 @@
 import { db, ask, money, when, h } from './api.js';
 import { FLAVORS, IDS } from './flavors.js';
-import { posterArt, fillBox, wakePosters } from './shop.js';
+import { posterArt, flatCan, paymentSign, rays, fillBox, wakePosters } from './shop.js';
 import { fitType } from './film.js';
 
 const $ = (s) => document.querySelector(s);
@@ -38,10 +38,10 @@ $('#picks').append(...IDS.map((id) => {
   posters[id] = () => { const was = pick.contains(document.activeElement); pick.sync(); first.hidden = cart[id] > 0; pick.hidden = !cart[id]; if (was && pick.hidden) first.focus({ preventScroll: true }); };
   return h('li', { class: `poster ${id}`, style: `--room:${F.room};--type:${F.type};--ink:${F.text};--btn:${F.text};--btn-ink:${light ? F.room : '#fff'}` }, posterArt(id),
     h('h3', { 'aria-label': F.name }, F.name.split(' ').map((w) => h('span', { 'data-fill': true, 'aria-hidden': 'true' }, w.toUpperCase()))),
-    h('div', { class: 'sticker' }, h('img', { src: `/cans/${id}.webp`, alt: '', loading: 'lazy' })),
+    h('div', { class: 'sticker' }, flatCan(id)),
     h('div', { class: 'poster-buy' }, h('p', { class: 'taste' }, F.taste), h('p', { 'data-price': id }, 'Six-pack'), first, pick));
 }));
-fitType(); wakePosters();
+$('.mix-cans').append(...IDS.map(flatCan)); fitType(); wakePosters();
 $('#mix-add').addEventListener('click', () => { const fit = IDS.filter((id) => cart[id] < 24); for (const id of fit) cart[id]++; drawCart(); bump(); toast(fit.length ? 'Added one of each' : 'Your cart is full'); });
 
 function setCart(id, n) { cart[id] = Math.min(24, Math.max(0, n)); drawCart(); }
@@ -61,9 +61,10 @@ function drawCart() {
   if (dialog.open && body.dataset.room === 'cart') cartRoom(true);
 }
 function cartRoom(redraw) {
+  till = null;
   const key = redraw && document.activeElement?.dataset.key, ids = has(cart);
   open('Your cart', ...(ids.length ? [
-    h('ul', { class: 'rows lines' }, ids.map((id) => h('li', {}, h('img', { src: `/cans/${id}.webp`, alt: '' }),
+    h('ul', { class: 'rows lines' }, ids.map((id) => h('li', {}, flatCan(id),
       h('div', {}, h('strong', {}, FLAVORS[id].name), h('p', {}, `${money(prices[id] || 0)} for six`)), h('strong', {}, money(cart[id] * (prices[id] || 0))),
       stepper(id, () => cart[id], (n) => setCart(id, n)), h('button', { type: 'button', class: 'link', 'aria-label': `Remove ${FLAVORS[id].name}`, onclick: () => setCart(id, 0) }, 'Remove')))),
     h('p', { class: 'sum' }, h('span', {}, `Subtotal, ${packs(count())}`), h('span', {}, money(total()))),
@@ -77,7 +78,7 @@ $('#open-cart').addEventListener('click', () => cartRoom());
 $('#password').addEventListener('input', (e) => {
   const v = e.target.value.trim().toLowerCase(), right = v === 'stay cold';
   $('#stamp').hidden = !right;
-  $('#password-says').textContent = right ? "That's the one. Your pass is stamped." : v.length >= 9 ? 'Not tonight. Turn a can around and look for the stamp.' : '';
+  $('#password-says').textContent = right ? "That's the one. Your pass is stamped." : v.length >= 9 ? 'Not tonight. Drag a can around in the line-up and look for the stamp.' : '';
 });
 
 /* ---- Messages ---- */
@@ -85,13 +86,24 @@ let timer;
 function toast(text) { const t = $('#toast'); (dialog.open ? dialog : document.body).append(t); t.textContent = text; t.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), 3600); }
 
 /* ---- The side door: one dialog, several rooms ---- */
+// While someone is checking out, the drawer becomes a full-page counter: steps on top, their cans alongside.
+let till = null;
+const STEPS = ['Join', 'Delivery', 'Payment', 'Done'];
+function counter(step) {
+  const { items, sum } = till, ids = has(items), F = FLAVORS[ids[0]], done = step === 3;
+  return h('aside', { class: `counter${done ? ' party' : ''}`, style: `--room:${F.room};--type:${F.type}`, 'aria-label': 'Your order' }, done ? rays() : posterArt(ids[0]),
+    h('div', { class: 'counter-cans', 'aria-hidden': 'true' }, ids.slice(0, 6).map(flatCan)),
+    h('div', { class: 'receipt' }, h('ul', {}, ids.map((id) => h('li', {}, h('span', {}, `${items[id]} × ${FLAVORS[id].name}`), h('span', {}, money(items[id] * prices[id]))))), h('p', {}, h('span', {}, 'Total'), h('b', {}, money(sum))), h('p', { class: 'free' }, done ? 'Nothing charged' : 'Nothing to pay today')));
+}
 function open(title, ...content) {
-  body.dataset.room = '';
-  body.replaceChildren(h('h2', { id: 'club-title', tabindex: '-1' }, title), ...content);
+  body.dataset.room = ''; dialog.classList.toggle('till', !!till);
+  const head = h('h2', { id: 'club-title', tabindex: '-1' }, title);
+  if (!till) body.replaceChildren(head, ...content);
+  else body.replaceChildren(h('div', { class: 'desk' }, h('ol', { class: 'steps' }, STEPS.map((t, i) => h('li', { class: i < till.step ? 'past' : '', 'aria-current': i === till.step && 'step' }, t))), head, ...content), counter(till.step));
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0; (body.querySelector('input') || $('#club-title')).focus();
 }
-$('.close').addEventListener('click', () => dialog.close());
+$('.close').addEventListener('click', () => dialog.close()); dialog.addEventListener('close', () => { till = null; });
 dialog.addEventListener('click', (e) => { if (e.target === dialog && e.clientX < dialog.getBoundingClientRect().left) dialog.close(); });
 
 const field = (label, props) => h('label', {}, label, h('input', { required: true, ...props }));
@@ -106,7 +118,7 @@ function form(button, fields, act) {
 function login(then = account, joining = false) {
   const swap = h('button', { type: 'button', class: 'link', onclick: () => login(then, !joining) }, joining ? 'I already have an account' : "I'm new here");
   open(joining ? 'Join the club' : 'Welcome back',
-    h('p', {}, joining ? 'Your account keeps your details and preorders in one place.' : 'Log in to see your preorders.'),
+    h('p', {}, joining ? 'Your account keeps your details and preorders in one place.' : till ? 'Log in and your order carries on.' : 'Log in to see your preorders.'),
     form(joining ? 'Create account' : 'Log in', [
       field('Email', { type: 'email', name: 'email', autocomplete: 'email', maxlength: 200 }),
       field(joining ? 'Password, at least 8 characters' : 'Password', { type: 'password', name: 'password', minlength: 8, maxlength: 72, autocomplete: joining ? 'new-password' : 'current-password' }),
@@ -137,21 +149,22 @@ function checkout(items) {
   const mine = items || cart, again = () => checkout(items);
   if (closed) return toast('The shop is closed right now. Try again in a minute.');
   if (!count(mine)) { toast('Pick at least one six-pack first'); $('#picks button').focus(); return; }
+  till = { items: { ...mine }, sum: total(mine), step: !user ? 0 : !profile ? 1 : 2 };
   if (!user) return login(again, true);
   if (!profile) return details(again);
-  open('Look right?',
-    h('ul', { class: 'rows' }, has(mine).map((id) => h('li', {}, `${packs(mine[id])} of ${FLAVORS[id].name}: ${money(mine[id] * prices[id])}`))),
-    h('h3', {}, 'Going to'), h('address', {}, address(profile)), h('button', { type: 'button', class: 'link', onclick: () => details(again) }, 'Change details'),
-    h('h3', {}, 'Payment'), h('p', {}, h('strong', {}, 'Coming soon.'), ` Your total will be ${money(total(mine))}. You won't be charged today.`),
+  open('Payment', paymentSign(),
+    h('p', { class: 'lead' }, h('strong', {}, "You won't be charged today."), " Place your preorder and we'll save your cans. We'll tell you the moment you can pay."),
     form('Place preorder', [], async () => {
       const o = await ask(db.rpc('place_preorder', { items: Object.fromEntries(has(mine).map((id) => [id, mine[id]])) }));
       if (!items) { for (const id of IDS) cart[id] = 0; drawCart(); }
-      open("You're in.", h('p', {}, h('strong', {}, `Preorder FC-${o.number}`), ` is saved. We'll put updates in your inbox and email ${o.email}.`),
+      till.step = 3; open("You're in.", h('div', { class: 'pass', 'aria-hidden': 'true' }, h('span', {}, 'Admit one'), h('b', {}, `FC-${o.number}`), h('i', {}, 'Saved')), h('p', { class: 'lead' }, h('strong', {}, `Preorder FC-${o.number}`), ` is saved. We'll put updates in your inbox and email ${o.email}.`),
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'pill', onclick: account }, 'See my preorders'), h('button', { type: 'button', class: 'link', onclick: () => dialog.close() }, 'Back to the club')));
-    }));
+    }),
+    h('h3', {}, 'Delivering to'), h('address', {}, address(profile)), h('button', { type: 'button', class: 'link', onclick: () => { till.step = 1; details(again); } }, 'Change details'));
 }
 
 async function account() {
+  till = null;
   if (!user) return login();
   open('Your club', h('p', { role: 'status' }, 'Finding your preorders…'));
   let list;
@@ -188,6 +201,7 @@ async function loadNotes() {
   const n = notes.filter((x) => !x.read_at).length, b = $('#unread'); b.hidden = !n; b.textContent = n; b.setAttribute('aria-label', `${n} unread`);
 }
 async function inbox() {
+  till = null;
   open('Inbox', notes.length ? h('ul', { class: 'rows' }, notes.map((n) => h('li', { class: n.read_at ? '' : 'new' }, h('strong', {}, n.title), h('p', {}, n.body), h('time', { datetime: n.created_at }, when(n.created_at)))))
     : h('p', {}, 'Nothing yet. News about your preorders lands here.'));
   if (notes.some((n) => !n.read_at)) try { await ask(db.rpc('mark_notifications_read')); await loadNotes(); } catch (e) { console.warn(e); }
@@ -206,10 +220,10 @@ async function setUser(u) {
 $('#checkout').addEventListener('click', () => checkout());
 $('#open-account').addEventListener('click', () => account());
 $('#open-inbox').addEventListener('click', inbox);
-$('#open-privacy').addEventListener('click', () => open('Privacy',
+$('#open-privacy').addEventListener('click', () => { till = null; open('Privacy',
   h('p', {}, 'We keep your email, name, phone number and delivery address so we can handle your preorders and tell you about them. Nothing else.'),
   h('p', {}, 'Only you and the people running the club can see them. We never sell them, and there are no ads or trackers here.'),
-  h('p', {}, 'Your cans are remembered in this browser until you preorder. Delete your account from My club and everything goes with it.')));
+  h('p', {}, 'Your cans are remembered in this browser until you preorder. Delete your account from My club and everything goes with it.')); });
 
 drawCart();
 try {

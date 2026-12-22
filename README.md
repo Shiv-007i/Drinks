@@ -33,7 +33,7 @@ npm run dev -- --port 5180
 - `src/world/`: the 3D. `can.js` shape and condensation, `label.js` artwork, `studio.js` lighting, `fruit.js` ingredients.
   Hand-written shaders: `backdrop.js` (rooms, melting type, transitions) and `matter.js` (pulp, juice, ice, petals, skins).
   `paint.worker.js` paints textures off the main thread so scrolling and the opening stay smooth.
-- `src/shop.js`: the 2D shop: poster artwork and the box that fills up.
+- `src/shop.js`: the 2D shop: flat cans, poster artwork, the sliding bento box and the payment sign.
 - `src/club.js`: buy controls, cart, login, details, preorders, inbox. `src/admin.js`: back office.
 - `supabase/migrations/`: tables, access rules and prices.
 - `tools/`: re-renders the still can images after a label change.

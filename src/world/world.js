@@ -95,7 +95,7 @@ export async function createWorld(canvas, onStep = () => {}) {
     camera.updateMatrixWorld();
 
     // The line-up is measured from the window, so every can sits dead centre on its stripe at any size
-    const wide = 2 * TAN14 * c.z * (tall ? 1.32 : 1) * asp, col = wide / (tall ? 3 : 6), size = min(tall ? 0.6 : 0.64, col * 0.36), gap = max(col, 1.75), arc = Math.PI / 3, bend = max(1e-4, 1 - still), skin = S.skin % 6, layer = Math.floor(skin), wet = skin - layer;
+    const wide = 2 * TAN14 * c.z * (tall ? 1.32 : 1) * asp, col = wide / (tall ? 3 : 6), size = min(tall ? 0.6 : 0.72, col * 0.385), gap = max(col, 1.75), arc = Math.PI / 3, bend = max(1e-4, 1 - still), skin = S.skin % 6, layer = Math.floor(skin), wet = skin - layer;
     IDS.forEach((id, i) => {
       const o = cans[id], s = S[id], g = o.group, shade = back.u.sh.value[i], turn = back.u.shR.value[i], clip = o.uniforms.uClip.value; clip.set(-1, 3); shade.z = 0; turn.y = 0;
       const painting = wet > 0.001 || layer > 0;             // during the spin, skins wipe over one another on the same can
@@ -105,7 +105,7 @@ export async function createWorld(canvas, onStep = () => {}) {
       let x = p.x * sx, y = p.y + sin(time * 0.9 + (painting ? 0 : i * 2)) * 0.045 * bob - sw * 0.22 + (first ? I.y : 0), z = p.z, ry = p.ry + mouse.x * 0.1 * sway + (first ? I.ry : 0), size2 = p.s;
       if (j > 0) {                                           // a ring of cans that unrolls into a line
         const slot = (i - 2.5) * arc, ang = slot * bend + club.orbit, ring = 1 - still, R = (gap / arc / bend) * (1 + 0.45 * ring);
-        let lx = sin(ang) * R, lz = (cos(ang) - 1) * R + (gap / arc) * 0.55 * ring, ly = -sin(ang) * 0.42 * ring * bend + 0.36 * still;
+        let lx = sin(ang) * R, lz = (cos(ang) - 1) * R + (gap / arc) * 0.55 * ring, ly = -sin(ang) * 0.42 * ring * bend + 0.46 * still;
         if (tall) { const e = still * still * (3 - 2 * still), rx = sin(slot + club.orbit) * 1.9, rz = cos(slot + club.orbit) * 1.9 - 1; lx = rx + (((i % 3) - 1) * col - rx) * e; lz = rz * (1 - e); ly = (i < 3 ? 1.95 : -1.25) * e - rx * 0.2 * (1 - e); }
         x += (lx - x) * j; y += (ly - y) * j; z += (lz - z) * j; ry += (ang * (tall ? 1 - still : 1) - ry) * j; size2 += (size * (1 + (tall ? 0 : 0.4) * ring) - size2) * j;
       }

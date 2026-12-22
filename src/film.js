@@ -93,21 +93,18 @@ export function startFilm(world) {
 
   // Drag to spin in the line-up
   const off = new AbortController(), on = (el, ev, fn, o) => el.addEventListener(ev, fn, { signal: off.signal, ...o });
-  const held = { id: null, x: 0 }, vel = {}, goal = {}; let W = innerWidth, H = innerHeight;
+  const held = { id: null, x: 0 }, vel = {}; let W = innerWidth, H = innerHeight;
   const inLine = () => tl.time() > T.lineup + 0.55;
   on(stage, 'pointerdown', (e) => {
     if (!inLine() || e.target.closest('button')) return;
-    const col = Math.floor((e.clientX / W) * (W < H ? 3 : 6)); held.id = IDS[Math.min(5, col + (W < H && e.clientY > H / 2 ? 3 : 0))]; held.x = e.clientX; delete goal[held.id]; stage.classList.add('held');
+    const col = Math.floor((e.clientX / W) * (W < H ? 3 : 6)); held.id = IDS[Math.min(5, col + (W < H && e.clientY > H / 2 ? 3 : 0))]; held.x = e.clientX; stage.classList.add('held');
   });
   on(window, 'pointermove', (e) => { world.mouse.tx = (e.clientX / W) * 2 - 1; world.mouse.ty = (e.clientY / H) * 2 - 1; if (held.id) { const d = (e.clientX - held.x) * 0.014; held.x = e.clientX; S[held.id].spin += d; vel[held.id] = d; } }, { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) on(window, ev, () => { held.id = null; stage.classList.remove('held'); });
-  let facing = 0; on($('#turn-all'), 'click', () => { facing++; IDS.forEach((id, i) => setTimeout(() => { goal[id] = facing * Math.PI; vel[id] = 0; }, i * 70)); });
-  function spin(dt) {
-    const k = 1 - Math.exp(-dt * 6);
+  function spin() {
     for (const id of IDS) {
       const s = S[id];
-      if (tl.time() < T.lineup + 0.2) { s.spin = 0; vel[id] = 0; delete goal[id]; facing = 0; }
-      else if (goal[id] !== undefined) s.spin += (goal[id] - s.spin) * k;
+      if (tl.time() < T.lineup + 0.2) { s.spin = 0; vel[id] = 0; }
       else if (held.id !== id) { s.spin += vel[id] || 0; vel[id] = (vel[id] || 0) * 0.95; }
     }
   }
@@ -147,7 +144,7 @@ export function startFilm(world) {
       slow = Math.max(0, slow + (ms > 22 ? 1 : -0.4));
       if (slow > 40 && world.dpr > 0.8) { world.setQuality(Math.max(0.75, world.dpr * 0.8)); slow = 0; frames = 0; }
     }
-    spin(dt); world.render(time, dt, (lenis.velocity || 0) / 60);
+    spin(); world.render(time, dt, (lenis.velocity || 0) / 60);
   }
   let lastW = stage.clientWidth, lastH = stage.clientHeight, timer;
   function onResize() {

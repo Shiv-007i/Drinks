@@ -102,7 +102,7 @@
           <div class="backdrop bands" aria-hidden="true"><i style="--c:#ff5a1c"></i><i style="--c:#ffb70f"></i><i style="--c:#4d0417"></i><i style="--c:#ffcad4"></i><i style="--c:#00a86b"></i><i style="--c:#2320e6"></i></div>
           <div class="still-row"><img src="/cans/citrus.webp" alt="" loading="lazy"><img src="/cans/mango.webp" alt="" loading="lazy"><img src="/cans/cherry.webp" alt="" loading="lazy"><img src="/cans/lychee.webp" alt="" loading="lazy"><img src="/cans/mint.webp" alt="" loading="lazy"><img src="/cans/berry.webp" alt="" loading="lazy"></div>
           <div class="copy lineup-copy">
-            <div class="lineup-head"><h2>Everyone's here. <span class="spin-word">Spin them.</span></h2><button type="button" class="pill spinners" id="turn-all">Turn them around</button></div>
+            <h2 class="sr">The whole club</h2>
             <div class="shelf"><div class="buy" data-buy="citrus" data-shelf></div><div class="buy" data-buy="mango" data-shelf></div><div class="buy" data-buy="cherry" data-shelf></div><div class="buy" data-buy="lychee" data-shelf></div><div class="buy" data-buy="mint" data-shelf></div><div class="buy" data-buy="berry" data-shelf></div></div>
           </div>
         </section>
@@ -121,13 +121,13 @@
       <h2 id="order-title" class="giant" data-fit=".94">LAST CALL</h2>
       <ul class="posters" id="picks"></ul>
       <div class="mix">
-        <div class="mix-cans" aria-hidden="true"><img src="/cans/citrus.webp" alt="" loading="lazy"><img src="/cans/mango.webp" alt="" loading="lazy"><img src="/cans/cherry.webp" alt="" loading="lazy"><img src="/cans/lychee.webp" alt="" loading="lazy"><img src="/cans/mint.webp" alt="" loading="lazy"><img src="/cans/berry.webp" alt="" loading="lazy"></div>
+        <div class="mix-cans" aria-hidden="true"></div>
         <div class="mix-copy"><h3>Can't choose? Take one of each.</h3><p>Six packs, thirty-six cans, no regrets. <b id="mix-price"></b></p><button type="button" class="pill big" id="mix-add">Add one of each</button></div>
       </div>
       <div class="order-grid">
         <div>
-          <div class="carton"><div class="box" id="box" aria-hidden="true"></div><div class="carton-front"><span aria-hidden="true">FIZZ CLUB</span></div></div>
-          <p id="box-says" role="status"></p>
+          <div class="carton"><div class="bento" id="box" aria-hidden="true"></div><div class="carton-front"><span aria-hidden="true">FIZZ CLUB</span></div></div>
+          <div class="under"><p id="box-says" role="status"></p><div id="layers" role="group" aria-label="Layers in your box" hidden><button type="button" aria-label="Layer above">‹</button><span></span><button type="button" aria-label="Layer below">›</button></div></div>
           <label class="password">Tonight's password, if you found it
             <input id="password" autocomplete="off" spellcheck="false" maxlength="30"></label>
           <p id="password-says" role="status"></p>
