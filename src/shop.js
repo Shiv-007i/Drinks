@@ -40,25 +40,31 @@ export const paymentSign = () => el(`<svg class="sign" viewBox="0 0 520 300" rol
 // The bento: each layer holds twelve six-packs. A full layer slides aside to show the one below, seen from above.
 const FITS = 12, line = []; let layer = 0, wanted = 0, seen = false, trays = [];
 const bento = document.querySelector('#box'), says = document.querySelector('#box-says'), nav = document.querySelector('#layers'), [up, down] = nav.querySelectorAll('button');
-function lids(tray, k, fresh) {
-  if (Math.abs(k - layer) > 1 && Math.abs(k - wanted) > 1) return tray.replaceChildren();
-  tray.replaceChildren(...Array.from({ length: FITS }, (_, i) => {
-    const n = k * FITS + i, id = line[n], d = document.createElement('div'); d.className = `pack${id ? '' : ' none'}${id && n >= fresh ? ' fresh' : ''}`; if (id) d.style.setProperty('--c', FLAVORS[id].room); d.innerHTML = '<i></i>'.repeat(6); return d;
+// Lids are drawn once and only repainted when their six-pack changes. Sliding just moves the finished tray.
+function newTray() {
+  const t = document.createElement('div'); t.className = 'tray'; t.style.zIndex = 50 - trays.length;
+  t.append(...Array.from({ length: FITS }, () => { const d = document.createElement('div'); d.className = 'pack none'; d.innerHTML = '<i></i>'.repeat(6); return d; }));
+  trays.push(t); bento.append(t);
+}
+function paintLids(fresh) {
+  trays.forEach((t, k) => [...t.children].forEach((d, i) => {
+    const n = k * FITS + i, id = line[n] || ''; if ((d.dataset.id || '') === id) return;
+    d.dataset.id = id; d.className = `pack${id ? '' : ' none'}${id && n >= fresh ? ' fresh' : ''}`; if (id) d.style.setProperty('--c', FLAVORS[id].room);
   }));
 }
-function place(fresh = Infinity) {
-  trays.forEach((t, k) => { lids(t, k, fresh); t.classList.toggle('aside', k < layer); });
+function place() {
+  trays.forEach((t, k) => { t.classList.toggle('aside', k < layer); t.classList.toggle('below', k > layer); });
   nav.hidden = trays.length < 2; up.disabled = !layer; down.disabled = layer >= trays.length - 1; nav.querySelector('span').textContent = `Layer ${layer + 1} of ${trays.length}`;
 }
-function goLayer(k, fresh) { wanted = Math.min(trays.length - 1, Math.max(0, k)); if (!seen) return; place(); layer = wanted; void bento.offsetWidth; place(fresh); }
+function goLayer(k) { wanted = Math.min(trays.length - 1, Math.max(0, k)); if (seen) { layer = wanted; place(); } }
 export function fillBox(cart) {
   const before = line.length; let first = Infinity;
   for (const id of IDS) { let n = line.filter((x) => x === id).length; for (; n < cart[id]; n++) { first = Math.min(first, line.length); line.push(id); } for (; n > cart[id]; n--) line.splice(line.lastIndexOf(id), 1); }
   const need = Math.max(1, Math.ceil(line.length / FITS));
-  while (trays.length < need) { const t = document.createElement('div'); t.className = 'tray'; t.style.zIndex = 50 - trays.length; trays.push(t); bento.append(t); }
+  while (trays.length < need) newTray();
   while (trays.length > need) trays.pop().remove();
-  layer = Math.min(layer, need - 1); wanted = Math.min(wanted, need - 1); place(first);
-  if (line.length > before) goLayer(Math.floor((line.length - 1) / FITS), first);
+  layer = Math.min(layer, need - 1); wanted = Math.min(wanted, need - 1); paintLids(first); place();
+  if (line.length > before) goLayer(Math.floor((line.length - 1) / FITS));
   says.textContent = !line.length ? 'Your box is empty. Pick a poster and watch it fill.' : `${line.length * 6} cans in your box${need > 1 ? `, packed in ${need} layers` : ''}.`;
 }
 up.addEventListener('click', () => goLayer(layer - 1)); down.addEventListener('click', () => goLayer(layer + 1));
@@ -66,7 +72,7 @@ new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && wanted 
 { // drag a layer from side to side
   let x0 = null, t = null, dx = 0; const free = () => { if (t) { t.style.transition = t.style.transform = ''; } t = null; x0 = null; };
   bento.addEventListener('pointerdown', (e) => { if (trays.length > 1) { x0 = e.clientX; dx = 0; bento.setPointerCapture(e.pointerId); } });
-  bento.addEventListener('pointermove', (e) => { if (x0 === null) return; dx = e.clientX - x0; const next = dx < 0 ? trays[layer + 1] && trays[layer] : trays[layer - 1]; if (t && t !== next) { t.style.transition = t.style.transform = ''; } t = next; if (t) { t.style.transition = 'none'; t.style.transform = dx < 0 ? `translateX(${dx}px)` : `translateX(calc(-100% - 8px + ${dx}px))`; } });
+  bento.addEventListener('pointermove', (e) => { if (x0 === null) return; dx = e.clientX - x0; const next = dx < 0 ? trays[layer + 1] && trays[layer] : trays[layer - 1]; if (t && t !== next) { t.style.transition = t.style.transform = ''; } t = next; if (t) { t.style.transition = 'none'; t.style.transform = dx < 0 ? `translateX(${dx}px)` : `translateX(calc(-100% - 40px + ${dx}px))`; } });
   bento.addEventListener('pointerup', () => { const go = Math.abs(dx) > 60 && t ? (dx < 0 ? 1 : -1) : 0; free(); if (go) goLayer(layer + go); }); bento.addEventListener('pointercancel', free);
 }
 
