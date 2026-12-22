@@ -46,3 +46,7 @@ npm run dev -- --port 5180
 - Real prices (all $18.00 for now) and delivery countries.
 - Turn on email confirmation, connect a real email provider in `private.mail`, add your own admin account.
 - Never run `supabase/seed.sql` on a live project: it holds a public test password.
+
+## Reuse the method
+
+`skill/cinematic-website/` is a Claude skill written from building this site. To install it on another computer, copy that folder into `~/.claude/skills/`.
