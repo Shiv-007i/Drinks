@@ -15,7 +15,8 @@ export async function createWorld(canvas, onStep = () => {}) {
   worker.onmessage = ({ data }) => { if (data.error) return fail(new Error(data.error)); inbox[data.key] = data; waiting[data.key]?.ok(data); };
   worker.onerror = (e) => fail(new Error(e.message || 'The texture painter failed'));
   const painted = (key) => (failed ? Promise.reject(failed) : inbox[key] ? Promise.resolve(inbox[key]) : new Promise((ok, no) => { waiting[key] = { ok, no }; }));
-  worker.postMessage(IDS);
+  const lite = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;   // phones: smaller textures, fewer pixels
+  worker.postMessage({ ids: IDS, detail: lite ? 0.5 : 0.8 });
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.autoClear = false;
@@ -72,30 +73,38 @@ export async function createWorld(canvas, onStep = () => {}) {
   for (const id of IDS) S[id] = can();
   S.citrus.on = 1;
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 }, swing = { a: 0, v: 0 };   // swing: a spring pushed by scroll speed
-  let dpr = 1, tall = false, travel = 0;
+  let dpr = 1, tall = false, travel = 0, shot = {};
+  const TAN14 = Math.tan(THREE.MathUtils.degToRad(14)), { min, max } = Math;
   const size = () => [canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight];
   function resize() {
     const [W, H] = size(); tall = W < H;
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+    // Portrait framing in pixels: header 64, player 72, buy panel 172. The can gets what is left.
+    const foot = 256, canH = min(0.42 * H, (H - foot - 48) * 0.67), row = (H - 136) / 2, block = H < 700 ? 84 : 128, lineH = min(row - block - 14, (W / 3) * 0.76 * 2.04), spare = max(0, (row - block - 14 - lineH) / 2);
+    shot = { W, H, zoom: (4.08 * H) / (canH * 2 * TAN14 * 12), rise: H / 2 - (H - foot - canH / 2), lineH, y: [64 + spare + 8 + lineH / 2, H / 2 + spare + 8 + lineH / 2], lift: spare };
     air.u.uPx.value = (H * dpr) / Math.tan(THREE.MathUtils.degToRad(14));
   }
-  const layout = () => { const k = Math.min(devicePixelRatio || 1, 1.5), [W, H] = size(); back.layout(W * k, H * k); };
+  const layout = () => { const k = Math.min(devicePixelRatio || 1, 1.5), [W, H] = size(); back.layout(W * k, H * k, 70 / H); };
   const setQuality = (q) => { dpr = Math.min(devicePixelRatio || 1, q); resize(); };
-  setQuality(1.75); layout();
+  setQuality(lite ? 1.5 : 1.75); layout();
 
-  const TAN14 = Math.tan(THREE.MathUtils.degToRad(14)), target = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), { sin, cos, max, min } = Math;
+  const target = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), { sin, cos } = Math;
+  // Where a piece of fruit sits: [x, y, z, size] on a wide screen, then on a phone
+  const set = (o, wide, phone, dy) => { const [x, y, z, s] = tall ? phone : wide; o.position.set(x, y + dy, z); o.scale.setScalar(s); };
   function render(time, dt = 1 / 60, speed = 0) {
     const k = 1 - Math.exp(-dt * 4); mouse.x += (mouse.tx - mouse.x) * k; mouse.y += (mouse.ty - mouse.y) * k;
     const push = max(-1, min(1, speed)), step = min(dt, 1 / 30); swing.v += (push * 26 - swing.a * 60 - swing.v * 9) * step; swing.a += swing.v * step; travel += Math.abs(push) * step * 2.2;
-    const c = S.cam, club = S.club, asp = camera.aspect, still = club.line, sway = 1 - still, f = S.fruit, I = S.intro, sw = swing.a * sway, sx = tall ? 0.4 : max(0.85, min(1.3, asp / 1.78));
+    const c = S.cam, club = S.club, asp = camera.aspect, still = club.line, sway = 1 - still, f = S.fruit, I = S.intro, sw = swing.a * sway, sx = tall ? 0.16 : max(0.85, min(1.3, asp / 1.78));
     // A longer lens moves back so the framing never changes, only the perspective flattens
-    const lens = TAN14 / Math.tan(THREE.MathUtils.degToRad(c.fov / 2)), far = c.z * (tall ? 1.32 : 1) * lens;
+    const lens = TAN14 / Math.tan(THREE.MathUtils.degToRad(c.fov / 2)), ease = (v) => { const q = min(1, max(0, v)); return q * q * (3 - 2 * q); };
+    const panel = tall ? ease(S.page - 1) * (1 - ease(club.join * 1.6)) : 0, z = tall ? 12 + (c.z - 12) * (c.z < 12 ? 0.25 : 1) : c.z, zoom = tall ? 1.42 + (shot.zoom - 1.42) * panel : 1, far = z * zoom * lens;
     camera.position.set(c.x + mouse.x * 0.35 * sway, c.y - mouse.y * 0.2 * sway, far); camera.lookAt(target.set(c.tx, c.ty, c.tz));
-    if (camera.fov !== c.fov) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
+    const up = Math.round(shot.rise * panel * 10) / 10;
+    if (camera.fov !== c.fov || (camera.view?.offsetY || 0) !== up) { camera.fov = c.fov; if (up) camera.setViewOffset(shot.W, shot.H, 0, up, shot.W, shot.H); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
 
     // The line-up is measured from the window, so every can sits dead centre on its stripe at any size
-    const wide = 2 * TAN14 * c.z * (tall ? 1.32 : 1) * asp, col = wide / (tall ? 3 : 6), size = min(tall ? 0.6 : 0.72, col * 0.385), gap = max(col, 1.75), arc = Math.PI / 3, bend = max(1e-4, 1 - still), skin = S.skin % 6, layer = Math.floor(skin), wet = skin - layer;
+    const high = 2 * TAN14 * z * zoom, unit = high / shot.H, wide = high * asp, col = wide / (tall ? 3 : 6), size = tall ? 0.64 + ((shot.lineH * unit) / 4.08 - 0.64) * still : min(shot.H < 540 ? 0.5 : 0.72, col * 0.385), gap = max(col, 1.75), arc = Math.PI / 3, bend = max(1e-4, 1 - still), skin = S.skin % 6, layer = Math.floor(skin), wet = skin - layer;
     IDS.forEach((id, i) => {
       const o = cans[id], s = S[id], g = o.group, shade = back.u.sh.value[i], turn = back.u.shR.value[i], clip = o.uniforms.uClip.value; clip.set(-1, 3); shade.z = 0; turn.y = 0;
       const painting = wet > 0.001 || layer > 0;             // during the spin, skins wipe over one another on the same can
@@ -106,7 +115,7 @@ export async function createWorld(canvas, onStep = () => {}) {
       if (j > 0) {                                           // a ring of cans that unrolls into a line
         const slot = (i - 2.5) * arc, ang = slot * bend + club.orbit, ring = 1 - still, R = (gap / arc / bend) * (1 + 0.45 * ring);
         let lx = sin(ang) * R, lz = (cos(ang) - 1) * R + (gap / arc) * 0.55 * ring, ly = -sin(ang) * 0.42 * ring * bend + 0.46 * still;
-        if (tall) { const e = still * still * (3 - 2 * still), rx = sin(slot + club.orbit) * 1.9, rz = cos(slot + club.orbit) * 1.9 - 1; lx = rx + (((i % 3) - 1) * col - rx) * e; lz = rz * (1 - e); ly = (i < 3 ? 1.95 : -1.25) * e - rx * 0.2 * (1 - e); }
+        if (tall) { const e = still * still * (3 - 2 * still), rx = sin(slot + club.orbit) * 1.45, rz = cos(slot + club.orbit) * 1.9 - 1; lx = rx + (((i % 3) - 1) * col - rx) * e; lz = rz * (1 - e); ly = (shot.H / 2 - shot.y[i < 3 ? 0 : 1]) * unit * e - (rx * 0.2 + 0.7) * (1 - e); }
         x += (lx - x) * j; y += (ly - y) * j; z += (lz - z) * j; ry += (ang * (tall ? 1 - still : 1) - ry) * j; size2 += (size * (1 + (tall ? 0 : 0.4) * ring) - size2) * j;
       }
       g.position.set(x, y, z); g.scale.setScalar(size2);
@@ -123,35 +132,35 @@ export async function createWorld(canvas, onStep = () => {}) {
 
     for (const id of IDS) { G[id].visible = f[id] > 0.005; G[id].rotation.z = sw * 0.03; G[id].position.set(id === 'berry' ? 0 : S[id].x * sx, -sw * 0.45, 0); }
     if (G.citrus.visible) {
-      sun.burst(f.slice); sun.group.rotation.set(0, mouse.x * 0.06, -f.citrus * 2.2 - f.slice * 0.9 - time * 0.05); sun.group.scale.setScalar(max(0.001, 2.75 * f.citrus)); sun.group.position.z = -2.6;
+      sun.burst(f.slice); sun.group.rotation.set(0, mouse.x * 0.06, -f.citrus * 2.2 - f.slice * 0.9 - time * 0.05); sun.group.scale.setScalar(max(0.001, (tall ? 1.72 : 2.75) * f.citrus)); sun.group.position.z = -2.6;
       yuzu.forEach((y) => { const q = y.group.userData, k = min(1, max(0, f.swirl * 1.4 - q.i * 0.1)), e = 1 - (1 - k) ** 3, ang = q.a + (1 - e) * 3.4 + 0.05 * sin(time * 0.3 + q.i); y.group.visible = k > 0.001;
-        y.group.position.set(cos(ang) * q.d * e * (tall ? 0.45 : sx), sin(ang) * q.d * e * 0.52, q.z * e - 2.4 * (1 - e)); y.group.rotation.set(0.35 + 0.25 * sin(q.i * 2 + time * 0.4), -0.4 + q.i * 0.3, -e * 3.5 - q.i - time * 0.12); y.group.scale.setScalar(max(0.001, [0.62, 0.74, 0.5, 0.5, 0.6][q.i] * min(1, e * 1.6))); y.burst(0); });
-      whirl.visible = f.juice > 0.01; whirl.material.uniforms.grow.value = f.juice; whirl.material.uniforms.time.value = time; whirl.position.y = -0.1 + sw * 0.2;
+        y.group.position.set(cos(ang) * q.d * e * (tall ? 0.42 : sx), sin(ang) * q.d * e * 0.52, q.z * e - 2.4 * (1 - e)); y.group.rotation.set(0.35 + 0.25 * sin(q.i * 2 + time * 0.4), -0.4 + q.i * 0.3, -e * 3.5 - q.i - time * 0.12); y.group.scale.setScalar(max(0.001, [0.62, 0.74, 0.5, 0.5, 0.6][q.i] * min(1, e * 1.6))); y.burst(0); });
+      whirl.visible = f.juice > 0.01; whirl.material.uniforms.grow.value = f.juice; whirl.material.uniforms.time.value = time; whirl.position.y = -0.1 + sw * 0.2; whirl.scale.setScalar(tall ? 0.84 : 1);
     }
     if (G.mango.visible) {
       const m = 1 - f.mango; pour.grow(f.pour); pour.group.rotation.y = sin(time * 0.25) * 0.08 + f.pour * 0.5;
-      pf[0].position.set(-3.75, -1.55 - m * 5, 1); pf[0].scale.setScalar(1.05); pf[0].rotation.set(0.95 + sw * 0.4, 0.2 + time * 0.05, 0.35 + sin(time * 0.4) * 0.05);
-      pf[1].position.set(1.75, 2.2 + m * 4, -1.8); pf[1].scale.setScalar(0.8); pf[1].rotation.set(0.75, time * 0.05, -0.6 - sw * 0.4);
+      set(pf[0], [-3.75, -1.55, 1, 1.05], [-1.75, -1.5, 1.3, 0.62], -m * 5); pf[0].rotation.set(0.95 + sw * 0.4, 0.2 + time * 0.05, 0.35 + sin(time * 0.4) * 0.05);
+      set(pf[1], [1.75, 2.2, -1.8, 0.8], [1.2, 2.35, -1.8, 0.62], m * 4); pf[1].rotation.set(0.75, time * 0.05, -0.6 - sw * 0.4);
     }
     if (G.cherry.visible) {
-      const m = 1 - f.cherry; ch.orbit(time * 0.22 + f.cherry * 1.6 + sw, f.cherry); ch.ring.rotation.set(0.32, 0, -0.24); ch.ring.position.y = -0.1;
-      ch.pairs[0].position.set(-4.7, 0.05 + m * 7, 0.6); ch.pairs[0].scale.setScalar(0.72); ch.pairs[0].rotation.set(0, 0.5, 0.12 + sin(time * 0.8) * 0.05 + sw * 0.5);
-      ch.pairs[1].position.set(4.55, -1.5 + m * 8, 0.9); ch.pairs[1].scale.setScalar(0.66); ch.pairs[1].rotation.set(0, -0.6, -0.1 + sin(time * 0.7 + 2) * 0.05 + sw * 0.5);
+      const m = 1 - f.cherry; ch.orbit(time * 0.22 + f.cherry * 1.6 + sw, f.cherry); ch.ring.rotation.set(0.32, 0, -0.24); ch.ring.position.y = -0.1; ch.ring.scale.setScalar(tall ? 0.8 : 1);
+      set(ch.pairs[0], [-4.7, 0.05, 0.6, 0.72], [-1.5, -1.45, 1.4, 0.44], m * 7); ch.pairs[0].rotation.set(0, 0.5, 0.12 + sin(time * 0.8) * 0.05 + sw * 0.5);
+      set(ch.pairs[1], [4.55, -1.5, 0.9, 0.66], [1.85, 0.75, -1.6, 0.4], m * 8); ch.pairs[1].rotation.set(0, -0.6, -0.1 + sin(time * 0.7 + 2) * 0.05 + sw * 0.5);
     }
     if (G.lychee.visible) {
       const m = 1 - f.lychee; ly.drift(time + travel * 3, f.lychee); ly.petals.position.x = -G.lychee.position.x;
-      ly.open[0].position.set(1.95, -1.75 - m * 5 + sin(time * 0.6) * 0.08, 1.5); ly.open[0].scale.setScalar(0.82); ly.open[0].rotation.set(0.55 + sw * 0.4, time * 0.1, -0.35);
-      ly.open[1].position.set(-2.3, 2.05 + m * 4 + sin(time * 0.5 + 2) * 0.08, -1.2); ly.open[1].scale.setScalar(0.72); ly.open[1].rotation.set(0.9, -time * 0.08, 0.7);
-      ly.whole.position.set(-1.95, -2.15 - m * 5 + sin(time * 0.55 + 4) * 0.08, 0.9); ly.whole.scale.setScalar(0.66); ly.whole.rotation.set(time * 0.05, time * 0.12, 0.3);
+      set(ly.open[0], [1.95, -1.75, 1.5, 0.82], [1.6, -1.35, 1.2, 0.6], sin(time * 0.6) * 0.08 - m * 5); ly.open[0].rotation.set(0.55 + sw * 0.4, time * 0.1, -0.35);
+      set(ly.open[1], [-2.3, 2.05, -1.2, 0.72], [1.55, 1.35, -1.6, 0.5], m * 4 + sin(time * 0.5 + 2) * 0.08); ly.open[1].rotation.set(0.9, -time * 0.08, 0.7);
+      set(ly.whole, [-1.95, -2.15, 0.9, 0.66], [-1.15, -1.75, 1.2, 0.46], sin(time * 0.55 + 4) * 0.08 - m * 5); ly.whole.rotation.set(time * 0.05, time * 0.12, 0.3);
     }
     if (G.mint.visible) {
-      mi.land(f.mint, time);
-      [[-2.15, 0.35, -1.5, 1.15, 0.35], [2.05, 0.75, -1.9, 1.0, -0.4]].forEach(([x, y, z, s, r], i) => { const g = limes[i].group; g.position.set(x, y - (1 - f.mint) * 5, z); g.scale.setScalar(s * min(1, f.mint * 1.3) + 1e-4); g.rotation.set(0.1, r, time * 0.06 * (i ? -1 : 1) + sw * 0.4); });
+      mi.land(f.mint, time); mi.cubes.scale.setScalar(tall ? 0.74 : 1); mi.cubes.position.y = tall ? 0.35 : 0;
+      [[-2.15, 0.35, -1.5, 1.15, 0.35], [2.05, 0.75, -1.9, 1.0, -0.4]].forEach(([x, y, z, s, r], i) => { const g = limes[i].group; g.position.set(x * (tall ? 0.72 : 1), y - (1 - f.mint) * 5, z); g.scale.setScalar(s * (tall ? 0.72 : 1) * min(1, f.mint * 1.3) + 1e-4); g.rotation.set(0.1, r, time * 0.06 * (i ? -1 : 1) + sw * 0.4); });
     }
     if (G.berry.visible) {
-      const m = 1 - f.berry; wall.play(f.wall, time);
-      rasp[0].position.set(0.6, -2.4 - m * 4, 2.6); rasp[0].scale.setScalar(0.72); rasp[0].rotation.set(3.5 + sw * 0.5, time * 0.12, 0.6);
-      rasp[1].position.set(-5.3, 2.1 + m * 3, 0.4); rasp[1].scale.setScalar(0.62); rasp[1].rotation.set(-0.5, 0, time * 0.1 + sw * 0.5);
+      const m = 1 - f.berry; wall.play(f.wall, time); wall.mesh.position.x = tall ? 2.2 : 0;
+      set(rasp[0], [0.6, -2.4, 2.6, 0.72], [1.35, -1.35, 1.6, 0.52], -m * 4); rasp[0].rotation.set(3.5 + sw * 0.5, time * 0.12, 0.6);
+      set(rasp[1], [-5.3, 2.1, 0.4, 0.62], [-1.75, 1.35, 0.2, 0.4], m * 3); rasp[1].rotation.set(-0.5, 0, time * 0.1 + sw * 0.5);
     }
     renderer.clear(false, true, false); renderer.render(scene, camera);
   }
@@ -166,5 +175,5 @@ export async function createWorld(canvas, onStep = () => {}) {
   scene.traverse((o) => { o.frustumCulled = o.userData.cull; });
   for (const t of back.tex) renderer.initTexture(t);
  
-  return { S, render, resize, layout, setQuality, mouse, renderer, get dpr() { return dpr; } };
+  return { S, render, resize, layout, setQuality, mouse, renderer, get dpr() { return dpr; }, get lift() { return shot.lift; } };
 }

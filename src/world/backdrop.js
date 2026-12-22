@@ -19,11 +19,11 @@ const WORDS = {
   parade: [['THE WHOLE', 0.94, 0.27, 0.13, 'l'], ['CLUB', 0.94, 0.36, 0.45, 'l']],
 };
 
-function drawWords(canvas, scene, W, H) {
+function drawWords(canvas, scene, W, H, head) {
   const g = canvas.getContext('2d'), pad = Math.max(18, W * 0.03), tall = H > W;
   canvas.width = W; canvas.height = H; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
   (WORDS[scene] || []).forEach(([word, fit, cap, top, side], i) => {
-    if (tall) { fit = 0.91; cap = 0.125; top = 0.105 + i * 0.145; }
+    if (tall) { const three = scene === 'door'; fit = 0.92; cap = three ? 0.082 : 0.1; top = head + i * (three ? 0.096 : 0.114); }   // stacked under the header
     g.font = `100px ${DISPLAY}`; const m = g.measureText(word), w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft;
     const sx = (fit * W) / w, sy = (cap * H) / m.actualBoundingBoxAscent;
     const x = side === 'l' ? pad : side === 'r' ? W - pad - fit * W : (W - fit * W) / 2;
@@ -35,7 +35,7 @@ const frag = `
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D tA, tB; uniform vec3 roomA, typeA, roomB, typeB, bands[6]; uniform int modeA, modeB;
-uniform sampler2D tW; uniform float p, t, turn, word, pop, heat, reveal, kick, asp; uniform vec4 sh[6]; uniform vec2 shR[6];
+uniform sampler2D tW; uniform vec2 split; uniform float p, t, turn, word, pop, heat, reveal, kick, asp; uniform vec4 sh[6]; uniform vec2 shR[6];
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 float h2(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float n1(float x){ float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.), f * f * (3. - 2. * f)); }
@@ -57,7 +57,7 @@ vec3 petals(vec2 q, float p){ vec2 g = floor(q), f = fract(q), best = vec2(-9., 
 // Letters run downwards while it is hot
 float ink(sampler2D tx, vec2 q){
   float c = textureLod(tx, q, 0.).r; if (heat < .02) return c;
-  float n = n1(q.x * 46.) * .6 + n1(q.x * 17. + 4.) * .4, len = heat * .125 * pow(n, 2.6) * (.8 + .2 * sin(t * .6 + q.x * 30.));
+  float n = n1(q.x * 46.) * .6 + n1(q.x * 17. + 4.) * .4, len = heat * (asp < 1. ? .055 : .125) * pow(n, 2.6) * (.8 + .2 * sin(t * .6 + q.x * 30.));
   for (int i = 1; i <= 9; i++) c = max(c, textureLod(tx, q + vec2(0., len * float(i) / 9.), 0.).r);
   return c;
 }
@@ -72,15 +72,15 @@ vec3 page(sampler2D tx, vec3 room, vec3 type, int mode, vec2 uv){
     if (k > 0. && w.x > 0. && w.x < 1. && w.y > 0. && w.y < 1.) result = mix(result, vec3(1., .96, .9), textureLod(tW, w, 0.).r * k); return result; }
   vec2 q = uv; float c, side = 0.;
   if (mode == 0) {                                            // three rows arrive one after another
-    float row = uv.y > .64 ? 0. : uv.y > .34 ? 1. : 2., k = 1. - pow(1. - sat(reveal * 1.9 - row * .4), 4.);
-    float lo = row < .5 ? .64 : row < 1.5 ? .34 : 0., hi = row < .5 ? 1. : row < 1.5 ? .64 : .34;
+    float row = uv.y > split.x ? 0. : uv.y > split.y ? 1. : 2., k = 1. - pow(1. - sat(reveal * 1.9 - row * .4), 4.);
+    float lo = row < .5 ? split.x : row < 1.5 ? split.y : 0., hi = row < .5 ? 1. : row < 1.5 ? split.x : split.y;
     q.y += (1. - k) * .3; if (q.y > hi || q.y < lo - .001) return result;
   } else if (mode == 1) {                                     // unwinds clockwise into place
     vec2 d = (uv - .5) * vec2(asp, 1.); float a = -kick * 1.5 * exp(-length(d) * 1.1), cs = cos(a), sn = sin(a); d = mat2(cs, sn, -sn, cs) * d; q = d / vec2(asp, 1.) + .5; if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) return result;
   } else if (mode == 2) {                                     // syrup sway
     q += vec2(sin(uv.y * 9. + t * .9) * .007, sin(uv.x * 7. - t * 1.1) * .014);
   } else if (mode == 3) {                                     // space bends round the can
-    vec2 d = (uv - .5) * vec2(asp, 1.); float r = length(d); q -= normalize(d + 1e-5) / vec2(asp, 1.) * .024 / (r + .16) * smoothstep(.02, .3, r) * (1. + .15 * sin(t));
+    vec2 d = (uv - .5) * vec2(asp, 1.); float r = length(d); q -= normalize(d + 1e-5) / vec2(asp, 1.) * (asp < 1. ? .005 : .024) / (r + .16) * smoothstep(.02, .3, r) * (1. + .15 * sin(t));
   } else if (mode == 4) {                                     // weightless
     q += (vec2(n2(uv * 3. + t * .12), n2(uv * 3. + 9. - t * .1)) - .5) * .034;
   } else if (mode == 5) {                                     // cracked ice
@@ -137,7 +137,7 @@ export function createBackdrop() {
   const colours = SCENES.map((s) => THEME[s].map(vec));
   const u = {
     tA: { value: tex[0] }, tB: { value: tex[1] }, roomA: { value: null }, typeA: { value: null }, roomB: { value: null }, typeB: { value: null }, modeA: { value: 0 }, modeB: { value: 1 },
-    p: { value: 0 }, t: { value: 0 }, turn: { value: 0 }, word: { value: 0 }, pop: { value: 0 }, tW: { value: tex[3] }, heat: { value: 1 }, reveal: { value: 1 }, kick: { value: 0 }, asp: { value: 1.7 },
+    p: { value: 0 }, t: { value: 0 }, turn: { value: 0 }, word: { value: 0 }, split: { value: new THREE.Vector2(0.64, 0.34) }, pop: { value: 0 }, tW: { value: tex[3] }, heat: { value: 1 }, reveal: { value: 1 }, kick: { value: 0 }, asp: { value: 1.7 },
     bands: { value: IDS.map((id) => vec(FLAVORS[id].room)) }, sh: { value: IDS.map(() => new THREE.Vector4()) }, shR: { value: IDS.map(() => new THREE.Vector2()) },
   };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false,
@@ -145,7 +145,7 @@ export function createBackdrop() {
   mesh.frustumCulled = false; mesh.renderOrder = -100;
   return {
     mesh, u, tex,
-    layout(W, H) { const k = Math.min(1, 1920 / Math.max(W, H)); u.asp.value = W / H; SCENES.forEach((s, i) => { if (!WORDS[s]) return; drawWords(tex[i].image, s, Math.round(W * k), Math.round(H * k)); tex[i].dispose(); tex[i].needsUpdate = true; }); },
+    layout(W, H, head) { if (H > W) u.split.value.set(1 - head - 0.089, 1 - head - 0.185); else u.split.value.set(0.64, 0.34); const k = Math.min(1, 1920 / Math.max(W, H)); u.asp.value = W / H; SCENES.forEach((s, i) => { if (!WORDS[s]) return; drawWords(tex[i].image, s, Math.round(W * k), Math.round(H * k), head); tex[i].dispose(); tex[i].needsUpdate = true; }); },
     // page: 2.4 means scene 2 is 40% of the way to becoming scene 3
     show(page) {
       const a = Math.min(SCENES.length - 1, Math.floor(page + 1e-4)), b = Math.min(SCENES.length - 1, a + 1);

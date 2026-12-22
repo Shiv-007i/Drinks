@@ -259,4 +259,27 @@ html:not(.moving) .password { display: none; }
 @keyframes wheel { to { transform: rotate(360deg) } }
 @keyframes wheel-out { 35% { transform: scale(1.12) rotate(20deg) } to { transform: scale(0) rotate(260deg) } }
 @media (max-width: 760px) { .logo { padding: 17px 12px; font-size: .82rem; } .bar { padding-inline: 8px; gap: 6px; } .bar nav { gap: 9px; padding-left: 12px; font-size: .88rem; } .bar .pill { padding-inline: .9em; } html:not(.moving) .still-row { bottom: 90px; } }
-@media (max-width: 760px) { .till #club-body { grid-template-columns: 1fr; } .counter { position: relative; height: 520px; } .tray { gap: 5px; padding: 6px; border-width: 6px; inset: 8px 8px 0; } }
+@media (max-width: 760px) { .till #club-body { grid-template-columns: 1fr; } .counter { position: relative; height: auto; min-height: 480px; padding: 210px 20px 34px; } .counter .counter-cans { top: 22px; height: 215px; } .counter .counter-cans:has(:nth-child(3)) { height: 185px; } .tray { gap: 5px; padding: 6px; border-width: 6px; inset: 8px 8px 0; } }
+
+/* ---- Phones: name on top, the whole can, then one panel to buy from ---- */
+@media (max-width: 760px) {
+  .bar { padding: 8px; } .bar nav a.keep { display: inline-flex; } #open-inbox { display: none !important; } #open-account.news::after { content: ''; width: 9px; height: 9px; margin: -10px 0 0 3px; border-radius: 50%; background: #ff2f86; }
+  .desk { padding: 22px 20px 34px; } .desk h2 { margin: 26px 0 16px; } .desk .steps { margin-right: 58px; font-size: .84rem; } .till .close { top: 12px; right: 12px; }
+}
+@media (orientation: portrait) {
+  .moving .scene .copy:is(.room-copy, .door-copy) { left: 10px; right: 10px; top: auto; bottom: 76px; width: auto; max-width: 560px; margin-inline: auto; padding: 14px 16px 16px; border-radius: 24px; background: var(--room); box-shadow: 0 10px 34px rgb(0 0 0 / .22); font-size: 1rem; line-height: 1.3; }
+  .moving .copy .taste { font-size: 1.12rem; padding-right: 7.2em; margin-bottom: 3px; } .moving .copy > p:not(.taste) { max-width: none; }
+  .moving .copy > .buy { flex-wrap: nowrap; gap: 7px; margin-top: 11px; } .moving .copy > .buy > .price { position: absolute; top: 15px; right: 18px; font-size: 1rem; }
+  .moving .copy > .buy > .pill { flex: 1 1 auto; padding-inline: .7em; } .moving .copy > .buy > .stepper button { width: 40px; }
+  .player { bottom: 10px; width: calc(100% - 20px); max-width: 560px; gap: 12px; padding-right: 16px; }
+  #play:not(.end) #play-says { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #play { min-width: 46px; padding: 0 13px; justify-content: center; } #chapter-now { display: none; }
+  .moving .lineup-copy { inset: 0; display: block; }
+  .moving .shelf { position: absolute; inset: 64px 0 72px; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; }
+  .moving .shelf .buy { justify-content: flex-end; gap: 6px; padding: 0 4px calc(8px + var(--lift, 0px)); } .moving .shelf strong { font-size: .95rem; } .moving .shelf .price { display: none; }
+  .moving .shelf .stepper { display: flex; } .moving .shelf .stepper button { width: 38px; height: 38px; } .moving .shelf .pill { font-size: .88rem; min-height: 42px; padding-inline: .9em; }
+}
+@media (orientation: portrait) and (max-height: 699px) { .moving .shelf .stepper { display: none; } }
+@media (orientation: landscape) and (max-height: 540px) {
+  .bar { padding-block: 6px; } .player { bottom: 6px; } .moving .scene .copy:is(.room-copy, .door-copy) { top: auto; bottom: 66px; padding: 10px 14px; border-radius: 20px; background: var(--room); } .moving .copy:is(.room-copy, .door-copy) > p:not(.taste) { display: none; }
+  .moving .copy > .buy { margin-top: 4px; gap: 7px; } .moving .lineup-copy { inset: 60px 0 60px; } .moving .shelf :is(.stepper, .price) { display: none; } .moving .shelf strong { font-size: .85rem; white-space: nowrap; }
+}

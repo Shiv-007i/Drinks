@@ -174,7 +174,7 @@ async function account() {
     if (e.target.dataset.sure === undefined) { e.target.dataset.sure = ''; e.target.textContent = `Really cancel FC-${o.number}?`; return; }
     try { await ask(db.rpc('cancel_preorder', { preorder: o.id })); toast(`FC-${o.number} cancelled`); account(); } catch (x) { toast(x.message); }
   };
-  open('Your club', h('p', {}, user.email),
+  open('Your club', h('p', {}, user.email), h('button', { type: 'button', class: 'link', onclick: inbox }, `Inbox${notes.some((n) => !n.read_at) ? ', new messages' : ''}`),
     h('h3', {}, 'Preorders'),
     list.length ? h('ul', { class: 'rows' }, list.map((o) => h('li', {},
       h('strong', {}, `FC-${o.number} `), h('span', { class: 'status' }, o.status[0].toUpperCase() + o.status.slice(1)),
@@ -198,7 +198,7 @@ function remove() {
 /* ---- Notifications ---- */
 async function loadNotes() {
   notes = await ask(db.from('notifications').select().order('created_at', { ascending: false }).limit(50));
-  const n = notes.filter((x) => !x.read_at).length, b = $('#unread'); b.hidden = !n; b.textContent = n; b.setAttribute('aria-label', `${n} unread`);
+  const n = notes.filter((x) => !x.read_at).length, b = $('#unread'); b.hidden = !n; b.textContent = n; b.setAttribute('aria-label', `${n} unread`); $('#open-account').classList.toggle('news', n > 0);
 }
 async function inbox() {
   till = null;

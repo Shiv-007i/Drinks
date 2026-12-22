@@ -31,6 +31,7 @@ npm run dev -- --port 5180
 
 - `src/film.js`: the scroll timeline and the player. Every scene's timing is here; `STOPS` is where Play pauses.
 - `src/intro.js`: the opening. Its wheel is a real loading bar.
+- Phones: portrait framing is worked out in `resize()` in `src/world/world.js`; panel styles are at the end of `src/style.css`.
 - `src/flavors.js`: names, colours and order of the six flavors.
 - `src/world/`: the 3D. `can.js` shape and condensation, `label.js` artwork, `studio.js` lighting, `fruit.js` ingredients.
   Hand-written shaders: `backdrop.js` (rooms, melting type, transitions) and `matter.js` (pulp, juice, ice, petals, skins).

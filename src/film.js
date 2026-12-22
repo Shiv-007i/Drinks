@@ -24,8 +24,8 @@ export function fitType() {
 }
 
 export function startFilm(world) {
-  const { S } = world, root = document.documentElement, film = $('#film'), stage = $('.stage'), c = S.cam;
-  root.classList.add('moving'); root.style.setProperty('--film', `${LENGTH * PACE + 100}vh`); fitType();
+  const { S } = world, root = document.documentElement, film = $('#film'), stage = $('.stage'), c = S.cam, touch = matchMedia('(pointer: coarse)').matches;
+  root.classList.add('moving'); root.style.setProperty('--film', `${LENGTH * (touch ? 88 : PACE) + 100}vh`); fitType();
   const copy = (id) => $(`#${id} .copy`), E = { heat: 31 };
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
   const to = (o, v, at, duration, ease = 'power2.inOut') => tl.to(o, { ...v, duration, ease }, at), at = (o, v, t) => tl.set(o, v, t);
@@ -88,7 +88,7 @@ export function startFilm(world) {
   tl.progress(1).progress(0);                             // every tween notes its start value now, before the opening borrows the same objects
 
   // One clock: the ticker moves the scroll, the scroll moves the timeline, then we draw. Nothing runs out of step.
-  const touch = matchMedia('(pointer: coarse)').matches, lenis = new Lenis({ autoRaf: false, lerp: 0.075, wheelMultiplier: 0.9, prevent: (n) => !!n.closest?.('dialog') });
+  const lenis = new Lenis({ autoRaf: false, lerp: 0.075, wheelMultiplier: 0.9, prevent: (n) => !!n.closest?.('dialog') });
   const st = ScrollTrigger.create({ trigger: film, start: 'top top', end: 'bottom bottom', scrub: touch ? 0.35 : true, animation: tl }); lenis.on('scroll', ScrollTrigger.update);
 
   // Drag to spin in the line-up
@@ -138,7 +138,7 @@ export function startFilm(world) {
     if (grab !== last.grab) stage.classList.toggle('grab', last.grab = grab);
     let here = parts[0]; for (const c of parts) { if (at >= c.from) here = c; const p = Math.round(Math.min(1, Math.max(0, (at - c.from) / (c.to - c.from))) * 200) / 200; if (p !== c.p) c.fill.style.transform = `scaleX(${c.p = p})`; }
     if (here !== last.here) { last.here?.b.removeAttribute('aria-current'); here.b.setAttribute('aria-current', 'true'); now.textContent = here.label; last.here = here; }
-    const word = playing ? 'Pause' : at > MARKS.lineup - 0.15 ? 'Go to cart' : at < 0.1 ? 'Play' : 'Keep playing'; if (word !== last.word) says.textContent = last.word = word;
+    const word = playing ? 'Pause' : at > MARKS.lineup - 0.15 ? 'Go to cart' : at < 0.1 ? 'Play' : 'Keep playing'; if (word !== last.word) { says.textContent = last.word = word; playBtn.classList.toggle('end', word === 'Go to cart'); }
     if (document.hidden || y > end + H) return;           // asleep while the film is off screen
     if (ms < 200 && ++frames > 90) {                      // drop resolution only if the machine keeps struggling
       slow = Math.max(0, slow + (ms > 22 ? 1 : -0.4));
@@ -148,7 +148,7 @@ export function startFilm(world) {
   }
   let lastW = stage.clientWidth, lastH = stage.clientHeight, timer;
   function onResize() {
-    W = stage.clientWidth; H = stage.clientHeight; world.resize();
+    W = stage.clientWidth; H = stage.clientHeight; world.resize(); root.style.setProperty('--lift', `${world.lift}px`);
     if (W !== lastW || Math.abs(H - lastH) > 120) { lastW = W; lastH = H; clearTimeout(timer); timer = setTimeout(world.layout, 120); ScrollTrigger.refresh(); }
 
   }

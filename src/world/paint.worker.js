@@ -8,12 +8,12 @@ const send = async (key, canvases) => {
   const maps = await Promise.all(canvases.map((c) => createImageBitmap(c, { imageOrientation: 'flipY' })));
   postMessage({ key, maps }, maps);
 };
-onmessage = async ({ data: ids }) => {
+onmessage = async ({ data: { ids, detail } }) => {
   try {
     const fonts = [new FontFace('Climate Crisis Variable', `url(${display})`), new FontFace('Familjen Grotesk Variable', `url(${body})`, { weight: '400 700' })];
     for (const f of fonts) self.fonts.add(await f.load());
     await send('lid', [paintLid()]);
-    for (const id of ids) await send(id, paintLabel(id));
+    for (const id of ids) await send(id, paintLabel(id, detail));
     const drops = paintDrops(); postMessage({ key: 'drops', ...drops }, [drops.data.buffer]);
   } catch (e) { postMessage({ error: String(e) }); }
 };

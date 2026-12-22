@@ -159,13 +159,13 @@ function back(g, c, F, id, bx) {
   g.font = `44px ${DISPLAY}`; g.fillText('STAY COLD', 0, 36, 320); g.restore();
 }
 
-export function paintLabel(id) {
+export function paintLabel(id, detail = 0.8) {
   const F = FLAVORS[id];
   const paint = (scale, c) => layer(scale, (g) => {
     g.fillStyle = c(F.field, 'foil'); g.fillRect(0, 0, W, H);
     ART[id](g, c, F); TYPE[id](g, logotype(scale, c(F.ink, 'ink'))); small(g, c, F, id);
   });
-  return [paint(0.8, (col) => col), paint(0.4, (_, kind) => FINISH[kind])];
+  return [paint(detail, (col) => col), paint(detail / 2, (_, kind) => FINISH[kind])];
 }
 
 // The lid: brushed rings, stamped words, and soft shade where the tab and rim sit.
@@ -174,7 +174,7 @@ export function paintLid() {
   g.fillStyle = '#e9edf0'; g.fillRect(0, 0, 1024, 1024); g.translate(512, 512);
   for (let i = 0; i < 520; i++) { g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(70,80,92,.07)'; g.lineWidth = 0.6 + r() * 1.6; g.beginPath(); g.arc(0, 0, r() * 500, r() * 7, r() * 7 + 2.5); g.stroke(); }
   let s = g.createRadialGradient(0, 0, 380, 0, 0, 512); s.addColorStop(0, 'rgba(40,48,60,0)'); s.addColorStop(1, 'rgba(40,48,60,.55)'); g.fillStyle = s; g.fillRect(-512, -512, 1024, 1024);
-  g.save(); g.filter = 'blur(16px)'; g.fillStyle = 'rgba(30,36,48,.62)'; g.beginPath(); g.roundRect(-150, -330, 316, 480, 150); g.fill(); g.restore();
+  g.save(); g.shadowColor = 'rgba(30,36,48,.62)'; g.shadowBlur = 32; g.shadowOffsetX = 3000; g.fillStyle = '#000'; g.beginPath(); g.roundRect(-3150, -330, 316, 480, 150); g.fill(); g.restore();   // only the shadow lands on the lid; Safari has no canvas blur
   g.fillStyle = 'rgba(60,70,84,.75)'; g.font = `700 34px ${BODY}`; g.textAlign = 'center';
   const arc = (text, a0, rad) => { for (let i = 0; i < text.length; i++) { g.save(); g.rotate(a0 + i * 0.077); g.fillText(text[i], 0, -rad); g.restore(); } };
   arc('Pull like you mean it', 0.75, 398); arc('Members only past here', -2.45, 398);
