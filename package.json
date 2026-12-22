@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "phone": "vite --host --port 5190 --strictPort",
     "build": "vite build",
     "preview": "vite preview",
     "db:start": "supabase start -x studio,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta",

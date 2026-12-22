@@ -22,6 +22,8 @@ npm run dev -- --port 5180
 | Back office | http://localhost:5180/admin.html (local login is in `supabase/seed.sql`) |
 | Test inbox, catches every email | http://localhost:54324 |
 
+`npm run phone` shares the site on your Wi-Fi, login included: open the Network address it prints on your phone. Anyone on that Wi-Fi can open it while it runs.
+
 `npm test` attacks the local backend: other people's data, fake prices, bad quantities.
 `docker compose --env-file .env up --build` serves the finished build at http://localhost:8080.
 
