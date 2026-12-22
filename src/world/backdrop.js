@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FLAVORS, IDS, DISPLAY } from '../flavors.js';
 
 // Everything behind the cans, in one shader: room colour, giant lettering, melting, transitions and shadows.
-export const SCENES = ['door', 'spin', ...IDS, 'parade', 'lineup'];
+export const SCENES = ['door', 'spin', 'door', ...IDS, 'parade', 'lineup'];
 const MODE = { door: 0, citrus: 1, mango: 2, cherry: 3, lychee: 4, mint: 5, berry: 6, parade: 7, lineup: 8, spin: 9 };
 const THEME = { door: ['#ff9dc4', '#b30a12'], parade: ['#ff9dc4', '#b30a12'], spin: ['#ff9dc4', '#b30a12'], lineup: ['#ffffff', '#ffffff'] };
 for (const id of IDS) THEME[id] = [FLAVORS[id].room, FLAVORS[id].type];
@@ -35,7 +35,7 @@ const frag = `
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D tA, tB; uniform vec3 roomA, typeA, roomB, typeB, bands[6]; uniform int modeA, modeB;
-uniform float p, t, turn, heat, reveal, kick, asp; uniform vec4 sh[6]; uniform vec2 shR[6];
+uniform sampler2D tW; uniform float p, t, turn, word, pop, heat, reveal, kick, asp; uniform vec4 sh[6]; uniform vec2 shR[6];
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 float h2(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float n1(float x){ float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.), f * f * (3. - 2. * f)); }
@@ -67,7 +67,9 @@ vec3 rays(vec2 uv){ vec2 d = (uv - .5) * vec2(asp, 1.); float r = length(d), a =
 vec3 page(sampler2D tx, vec3 room, vec3 type, int mode, vec2 uv){
   vec3 result = room;
   if (mode == 8) { float i = asp > 1. ? floor(uv.x * 6.) : floor(uv.x * 3.) + (uv.y < .5 ? 3. : 0.); return bands[int(clamp(i, 0., 5.))]; }
-  if (mode == 9) return rays(uv);
+  if (mode == 9) {                                            // each flavour's name punches forward as its skin arrives
+    result = rays(uv); vec2 w = (uv - .5) / (.78 + .5 * pop) + .5; float k = word * smoothstep(0., .16, pop) * smoothstep(1., .84, pop);
+    if (k > 0. && w.x > 0. && w.x < 1. && w.y > 0. && w.y < 1.) result = mix(result, vec3(1., .96, .9), textureLod(tW, w, 0.).r * k); return result; }
   vec2 q = uv; float c, side = 0.;
   if (mode == 0) {                                            // three rows arrive one after another
     float row = uv.y > .64 ? 0. : uv.y > .34 ? 1. : 2., k = 1. - pow(1. - sat(reveal * 1.9 - row * .4), 4.);
@@ -111,7 +113,7 @@ void main(){
     } else if (modeB == 7) {                                  // every flavour ripples past, then pink
       float r = length((uv - .5) * s), k = p * (1.15 * asp + 1.3) - r; m = smoothstep(0., fw, k); lo = exp(min(k, 0.) * 9.) * .3 * (1. - m);
       if (k > 0. && k < .9) { float i = floor(k / .15), e = fract(k / .15); vec3 ringc = bands[int(clamp(5. - i, 0., 5.))]; vec3 A = m < .999 ? page(tA, roomA, typeA, modeA, ua) : vec3(0.); ringc *= .9 + .1 * smoothstep(0., .12, e); gl_FragColor = vec4(mix(A * (1. - lo), ringc, m), 1.); return; }
-    } else if (modeB == 9) {                                  // the rays whirl open from behind the can
+    } else if (modeB == 9 || modeB == 0) {                                  // the rays whirl open from behind the can
       vec2 d = (uv - .5) * s; float r = length(d), a = atan(d.x, d.y), k = p * (asp * .75 + .55) * (1. + .16 * sin(a * 3. - turn * 19. - r * 5.)) - r; m = smoothstep(0., fw, k); lo = exp(min(k, 0.) * 9.) * .35 * (1. - m);
     } else if (modeB == 1) {                                  // a clock hand sweeps clockwise
       vec2 d = (uv - .5) * s; float r = length(d), a = fract(atan(d.x, d.y) / 6.28318 + 1. - .1 * r), k = (p * 1.02 - a) * r * 6.28; m = p > .995 ? 1. : smoothstep(0., fw, k); hi = smoothstep(.05, .0, k) * m * .5 * step(p, .98); lo = exp(min(k, 0.) * 12.) * .3 * (1. - m);
@@ -135,7 +137,7 @@ export function createBackdrop() {
   const colours = SCENES.map((s) => THEME[s].map(vec));
   const u = {
     tA: { value: tex[0] }, tB: { value: tex[1] }, roomA: { value: null }, typeA: { value: null }, roomB: { value: null }, typeB: { value: null }, modeA: { value: 0 }, modeB: { value: 1 },
-    p: { value: 0 }, t: { value: 0 }, turn: { value: 0 }, heat: { value: 1 }, reveal: { value: 1 }, kick: { value: 0 }, asp: { value: 1.7 },
+    p: { value: 0 }, t: { value: 0 }, turn: { value: 0 }, word: { value: 0 }, pop: { value: 0 }, tW: { value: tex[3] }, heat: { value: 1 }, reveal: { value: 1 }, kick: { value: 0 }, asp: { value: 1.7 },
     bands: { value: IDS.map((id) => vec(FLAVORS[id].room)) }, sh: { value: IDS.map(() => new THREE.Vector4()) }, shR: { value: IDS.map(() => new THREE.Vector2()) },
   };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false,

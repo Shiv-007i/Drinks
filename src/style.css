@@ -49,7 +49,7 @@ a { color: inherit; }
 .still-can { position: absolute; z-index: 10; left: 50%; top: 50%; height: 78svh; width: auto; max-width: none; translate: -50% -50%; }
 .still-row { position: absolute; inset: 0; z-index: 10; display: grid; grid-template-columns: repeat(6, 1fr); place-items: center; }
 .still-row img { height: 50svh; width: auto; max-width: 15vw; object-fit: contain; }
-html:not(.moving) :is(#gl, .player, .spinners, .hint, #watch) { display: none; }
+html:not(.moving) :is(#gl, .player, .spinners) { display: none; }
 html:not(.moving) .bar { position: absolute; }
 html:not(.moving) .still-row { top: 90px; bottom: 170px; }
 html:not(.moving) .lineup-copy { bottom: 24px; }
@@ -72,12 +72,10 @@ html:not(.moving) .lineup-copy { bottom: 24px; }
 .lychee-type .l1 { right: var(--pad); top: 13%; } .lychee-type .l2 { right: var(--pad); top: 44%; transform-origin: 0 0; }
 .berry-type .l1 { right: var(--pad); top: 12%; } .berry-type .l2 { right: var(--pad); top: 41%; transform-origin: 0 0; }
 
-.door-copy { left: var(--pad); top: 42%; font-weight: 700; font-size: 1.35rem; line-height: 1.25; }
-.hint { margin-top: .8em; font-size: 1rem; font-weight: 600; }
-.door-copy .pill { margin-top: 1em; font-size: 1.1rem; --btn: var(--maroon); }
+.door-copy { left: var(--pad); top: 41%; width: min(27rem, 90vw); --btn: var(--maroon); font-size: 1.1rem; line-height: 1.3; }
 .room-copy { left: var(--pad); bottom: 92px; width: min(27rem, 90vw); font-size: 1.1rem; line-height: 1.3; }
-.room-copy > p:not(.taste) { max-width: 22rem; }
-.room-copy .taste { font-weight: 700; font-size: 1.45rem; line-height: 1.15; margin-bottom: .2em; }
+:is(.room-copy, .door-copy) > p:not(.taste) { max-width: 22rem; }
+.taste { font-weight: 700; font-size: 1.45rem; line-height: 1.15; margin-bottom: .2em; }
 
 /* Buying: the same controls at every can */
 .buy { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
@@ -124,7 +122,7 @@ html:not(.moving) .lineup-copy { bottom: 24px; }
 .mango-type, .lychee-type { --tall: 1.3; } .cherry-type { --tall: 1.2; } .mint-type { --tall: 1.35; } .berry-type { --tall: 1.4; }
 
 /* Preorder */
-.order { position: relative; z-index: 2; background: var(--pink); padding: clamp(80px, 11vw, 170px) var(--pad) 90px; --fg: var(--deep); }
+.order { position: relative; z-index: 2; background: var(--pink); padding: clamp(84px, 7vw, 116px) var(--pad) 90px; --fg: var(--deep); }
 .order .giant { color: var(--blood); }
 .order-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(32px, 6vw, 110px); margin-top: clamp(40px, 6vw, 90px); align-items: start; }
 .picks li { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 22px; padding: 16px 0; }

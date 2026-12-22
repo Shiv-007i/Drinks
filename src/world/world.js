@@ -67,7 +67,7 @@ export async function createWorld(canvas, onStep = () => {}) {
 
   // Everything scroll controls. The film timeline writes here; render() reads.
   const can = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, on: 0, cold: 0, frost: 0, tab: 0, flap: 0, spin: 0 });
-  const S = { cam: { x: 0, y: 0, z: 12, tx: 0, ty: 0, tz: 0, fov: 28 }, page: 0, heat: 1, kick: 0, turn: 0, air: 0, skin: 0, banner: { from: 0, to: 0, turn: 0 }, club: { join: 0, orbit: 0, line: 0, cold: 0 },
+  const S = { cam: { x: 0, y: 0, z: 12, tx: 0, ty: 0, tz: 0, fov: 28 }, page: 0, heat: 1, kick: 0, turn: 0, word: 0, air: 0, skin: 0, banner: { from: 0, to: 0, turn: 0 }, club: { join: 0, orbit: 0, line: 0, cold: 0 },
     fruit: Object.fromEntries([...IDS, 'slice', 'swirl', 'juice', 'pour', 'wall'].map((k) => [k, 0])), intro: { y: 0, ry: 0, rz: 0, reveal: 1 } };
   for (const id of IDS) S[id] = can();
   S.citrus.on = 1;
@@ -101,7 +101,7 @@ export async function createWorld(canvas, onStep = () => {}) {
       const painting = wet > 0.001 || layer > 0;             // during the spin, skins wipe over one another on the same can
       if (painting) { const edge = 1.12 - wet * 1.24; g.visible = i === layer || i === (layer + 1) % 6; if (i === layer) clip.set(-1, edge); else clip.set(edge, 3); } else g.visible = s.on > 0.5;
       if (!g.visible) return;
-      const p = painting ? S.citrus : s, first = S.page < 0.5, bob = 1 - club.join, join = min(1, max(0, club.join * 1.75 - i * 0.15)), j = join * join * (3 - 2 * join);
+      const p = painting ? S.citrus : s, first = S.page < 2.5, bob = 1 - club.join, join = min(1, max(0, club.join * 1.75 - i * 0.15)), j = join * join * (3 - 2 * join);
       let x = p.x * sx, y = p.y + sin(time * 0.9 + (painting ? 0 : i * 2)) * 0.045 * bob - sw * 0.22 + (first ? I.y : 0), z = p.z, ry = p.ry + mouse.x * 0.1 * sway + (first ? I.ry : 0), size2 = p.s;
       if (j > 0) {                                           // a ring of cans that unrolls into a line
         const slot = (i - 2.5) * arc, ang = slot * bend + club.orbit, ring = 1 - still, R = (gap / arc / bend) * (1 + 0.45 * ring);
@@ -117,7 +117,7 @@ export async function createWorld(canvas, onStep = () => {}) {
       const h = Math.hypot((b.x - a.x) * asp, b.y - a.y) / 2; shade.set(a.x / 2 + 0.5 + (0.12 * h * (1 - still)) / asp, a.y / 2 + 0.5 - 0.17 * h, h * 0.5, h); turn.set(-g.rotation.z, max(0, min(1, 1 + z * 0.35)));
     });
 
-    const u = back.u; back.show(S.page); u.t.value = time; u.turn.value = S.turn; u.heat.value = S.heat; u.kick.value = S.kick; u.reveal.value = I.reveal;
+    const u = back.u; back.show(S.page); u.t.value = time; u.turn.value = S.turn; const say = S.skin + 0.5, who = Math.floor(say); u.word.value = S.word; u.pop.value = say - who; u.tW.value = back.tex[3 + (who % 6)]; u.heat.value = S.heat; u.kick.value = S.kick; u.reveal.value = I.reveal;
     for (const [i, n] of banners.entries()) { n.set(S.banner.from, S.banner.to, S.banner.turn * (i ? 0.8 : 1) + i * 2); n.tip.position.y = (i ? -0.78 : 0.82) - sw * 0.3; }
     air.points.visible = S.air > 0.01; air.u.uAlpha.value = S.air; air.u.uTime.value = time + travel * 6;
 
