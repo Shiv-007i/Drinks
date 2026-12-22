@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const V = (r, y) => new THREE.Vector2(r, y);
-const SEG = 160;
+const SEG = 128;
 export const LID_Y = 1.93, MOUTH_Z = 0.34;
 
 const smooth = (pts, n) => new THREE.SplineCurve(pts.map((p) => V(...p))).getPoints(n);
@@ -88,10 +88,10 @@ function skin({ map, orm }, env, drops) {
   return { material: m, uniforms };
 }
 
-export function buildCan(label, env, metalEnv, drops) {
+export function buildCan(label, env, metalEnv, drops, lid) {
   const g = geometry(), group = new THREE.Group();
   const metal = new THREE.MeshPhysicalMaterial({ color: '#dfe4e8', metalness: 1, roughness: 0.2, envMap: metalEnv });
-  const lidMetal = new THREE.MeshPhysicalMaterial({ color: '#d5dade', metalness: 1, roughness: 0.3, anisotropy: 0.75, envMap: metalEnv });
+  const lidMetal = new THREE.MeshPhysicalMaterial({ map: lid, color: '#d5dade', metalness: 1, roughness: 0.3, anisotropy: 0.75, envMap: metalEnv });
   const tabMetal = new THREE.MeshPhysicalMaterial({ color: '#e4e8ea', metalness: 1, roughness: 0.16, envMap: metalEnv });
   const { material, uniforms } = skin(label, env, drops);
   const add = (geom, mat, parent = group) => { const m = new THREE.Mesh(geom, mat); parent.add(m); return m; };

@@ -13,7 +13,7 @@ const total = () => IDS.reduce((n, id) => n + cart[id] * (prices[id] || 0), 0);
 const packs = (n) => `${n} six-pack${n === 1 ? '' : 's'}`;
 
 const outputs = {}, minus = {};
-$('#picks').append(...['citrus', 'mango', 'berry'].map((id) => h('li', {},
+$('#picks').append(...IDS.map((id) => h('li', {},
   h('img', { src: `/cans/${id}.webp`, alt: '', loading: 'lazy' }),
   h('div', {}, h('h3', {}, FLAVORS[id].name), h('p', {}, FLAVORS[id].taste), h('p', { 'data-price': id }, 'Six-pack')),
   h('div', { class: 'stepper' },

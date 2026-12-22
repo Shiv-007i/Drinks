@@ -8,8 +8,10 @@
   <meta name="theme-color" content="#ff9dc4">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/src/style.css">
+  <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&]still/.test(location.search)) document.documentElement.classList.add('loading')</script>
 </head>
 <body>
+  <div id="opening" aria-hidden="true"><div class="wheel"><svg viewBox="-100 -100 200 200"><circle r="96" fill="none" stroke="#b30a12" stroke-width="5"/><path class="ghost" d="M3.8,-46.8L4.5,-89.9A90,90 0 0 1 75.6,-48.8L38.7,-26.7A47,47 0 0 0 3.8,-46.8Z"/><path class="ghost" d="M42.5,-20.2L80.1,-41.0A90,90 0 0 1 80.1,41.0L42.5,20.2A47,47 0 0 0 42.5,-20.2Z"/><path class="ghost" d="M38.7,26.7L75.6,48.8A90,90 0 0 1 4.5,89.9L3.8,46.8A47,47 0 0 0 38.7,26.7Z"/><path class="ghost" d="M-3.8,46.8L-4.5,89.9A90,90 0 0 1 -75.6,48.8L-38.7,26.7A47,47 0 0 0 -3.8,46.8Z"/><path class="ghost" d="M-42.5,20.2L-80.1,41.0A90,90 0 0 1 -80.1,-41.0L-42.5,-20.2A47,47 0 0 0 -42.5,20.2Z"/><path class="ghost" d="M-38.7,-26.7L-75.6,-48.8A90,90 0 0 1 -4.5,-89.9L-3.8,-46.8A47,47 0 0 0 -38.7,-26.7Z"/><path data-w="citrus" fill="#ff5a1c" d="M3.8,-46.8L4.5,-89.9A90,90 0 0 1 75.6,-48.8L38.7,-26.7A47,47 0 0 0 3.8,-46.8Z"/><path data-w="mango" fill="#ffb70f" d="M42.5,-20.2L80.1,-41.0A90,90 0 0 1 80.1,41.0L42.5,20.2A47,47 0 0 0 42.5,-20.2Z"/><path data-w="cherry" fill="#4d0417" d="M38.7,26.7L75.6,48.8A90,90 0 0 1 4.5,89.9L3.8,46.8A47,47 0 0 0 38.7,26.7Z"/><path data-w="lychee" fill="#ffcad4" d="M-3.8,46.8L-4.5,89.9A90,90 0 0 1 -75.6,48.8L-38.7,26.7A47,47 0 0 0 -3.8,46.8Z"/><path data-w="mint" fill="#00a86b" d="M-42.5,20.2L-80.1,41.0A90,90 0 0 1 -80.1,-41.0L-42.5,-20.2A47,47 0 0 0 -42.5,20.2Z"/><path data-w="berry" fill="#2320e6" d="M-38.7,-26.7L-75.6,-48.8A90,90 0 0 1 -4.5,-89.9L-3.8,-46.8A47,47 0 0 0 -38.7,-26.7Z"/></svg></div><b>0°</b></div>
   <a class="skip" href="#preorder">Skip to preorder</a>
 
   <header class="bar">
@@ -42,7 +44,7 @@
 
         <section class="scene" id="citrus" data-scene="citrus">
           <div class="backdrop"><h2 class="giant citrus-type" aria-label="Citrus Riot">
-            <span class="l1" data-fit=".66" data-letters aria-hidden="true">CITRUS</span><span class="l2" data-fit=".5" data-letters aria-hidden="true">RIOT</span></h2></div>
+            <span class="l1" data-fit=".66" aria-hidden="true">CITRUS</span><span class="l2" data-fit=".5" aria-hidden="true">RIOT</span></h2></div>
           <img class="still-can" src="/cans/citrus.webp" alt="" loading="lazy">
           <div class="copy room-copy"><p class="taste">Blood orange + yuzu</p>
             <p>Sharp first, sweet later, gone before you've forgiven it.</p>
@@ -51,16 +53,43 @@
 
         <section class="scene" id="mango" data-scene="mango">
           <div class="backdrop"><h2 class="giant mango-type" aria-label="Mango Volt">
-            <span class="l1" data-fit=".72" data-letters aria-hidden="true">MANGO</span><span class="l2" data-fit=".6" data-letters aria-hidden="true">VOLT</span></h2></div>
+            <span class="l1" data-fit=".72" aria-hidden="true">MANGO</span><span class="l2" data-fit=".6" aria-hidden="true">VOLT</span></h2></div>
           <img class="still-can" src="/cans/mango.webp" alt="A Mango Volt can, golden with waves of magenta" loading="lazy">
           <div class="copy room-copy"><p class="taste">Mango + passionfruit</p>
             <p>Moves like syrup. Hits like somebody found the light switch.</p>
             <button type="button" class="pill" data-add="mango">Add a six-pack</button></div>
         </section>
 
+        <section class="scene" id="cherry" data-scene="cherry">
+          <div class="backdrop"><h2 class="giant cherry-type" aria-label="Cherry Blackout">
+            <span class="l1" data-fit=".94" aria-hidden="true">CHERRY</span><span class="l2" data-fit=".94" aria-hidden="true">BLACKOUT</span></h2></div>
+          <img class="still-can" src="/cans/cherry.webp" alt="A Cherry Blackout can, near-black red with two glowing cherries in orbit" loading="lazy">
+          <div class="copy room-copy"><p class="taste">Black cherry + cola</p>
+            <p>Everything in the room leans towards it. So will you.</p>
+            <button type="button" class="pill" data-add="cherry">Add a six-pack</button></div>
+        </section>
+
+        <section class="scene" id="lychee" data-scene="lychee">
+          <div class="backdrop"><h2 class="giant lychee-type" aria-label="Lychee Drift">
+            <span class="l1" data-fit=".64" aria-hidden="true">LYCHEE</span><span class="l2" data-fit=".56" aria-hidden="true">DRIFT</span></h2></div>
+          <img class="still-can" src="/cans/lychee.webp" alt="A Lychee Drift can, pale pink with settling petals" loading="lazy">
+          <div class="copy room-copy"><p class="taste">Lychee + white peach</p>
+            <p>So light it forgets to land. Hold on to the can.</p>
+            <button type="button" class="pill" data-add="lychee">Add a six-pack</button></div>
+        </section>
+
+        <section class="scene" id="mint" data-scene="mint">
+          <div class="backdrop"><h2 class="giant mint-type" aria-label="Mint Condition">
+            <span class="l1" data-fit=".52" aria-hidden="true">MINT</span><span class="l2" data-fit=".74" aria-hidden="true">CONDITION</span></h2></div>
+          <img class="still-can" src="/cans/mint.webp" alt="A Mint Condition can, bright green with cracked ice shapes" loading="lazy">
+          <div class="copy room-copy"><p class="taste">Garden mint + lime</p>
+            <p>Like opening a window in your head. In January.</p>
+            <button type="button" class="pill" data-add="mint">Add a six-pack</button></div>
+        </section>
+
         <section class="scene" id="berry" data-scene="berry">
           <div class="backdrop"><h2 class="giant berry-type" aria-label="Berry Static">
-            <span class="l1" data-fit=".6" data-letters aria-hidden="true">BERRY</span><span class="l2" data-fit=".66" data-letters aria-hidden="true">STATIC</span></h2></div>
+            <span class="l1" data-fit=".6" aria-hidden="true">BERRY</span><span class="l2" data-fit=".66" aria-hidden="true">STATIC</span></h2></div>
           <img class="still-can" src="/cans/berry.webp" alt="A Berry Static can, cobalt blue with broken pink scan lines" loading="lazy">
           <div class="copy room-copy"><p class="taste">Blueberry + raspberry</p>
             <p>Tastes like the half second before the chorus comes in.</p>
@@ -75,15 +104,11 @@
         </section>
 
         <section class="scene" id="lineup" data-scene="lineup">
-          <div class="backdrop bands" aria-hidden="true"><i style="--c:#ff5a1c"></i><i style="--c:#ffb70f"></i><i style="--c:#2320e6"></i></div>
-          <div class="still-row"><img src="/cans/citrus.webp" alt="" loading="lazy"><img src="/cans/mango.webp" alt="" loading="lazy"><img src="/cans/berry.webp" alt="" loading="lazy"></div>
+          <div class="backdrop bands" aria-hidden="true"><i style="--c:#ff5a1c"></i><i style="--c:#ffb70f"></i><i style="--c:#4d0417"></i><i style="--c:#ffcad4"></i><i style="--c:#00a86b"></i><i style="--c:#2320e6"></i></div>
+          <div class="still-row"><img src="/cans/citrus.webp" alt="" loading="lazy"><img src="/cans/mango.webp" alt="" loading="lazy"><img src="/cans/cherry.webp" alt="" loading="lazy"><img src="/cans/lychee.webp" alt="" loading="lazy"><img src="/cans/mint.webp" alt="" loading="lazy"><img src="/cans/berry.webp" alt="" loading="lazy"></div>
           <div class="copy lineup-copy">
             <h2>Everyone's here. <span class="spin-word">Spin them.</span></h2>
-            <div class="spinners">
-              <button type="button" class="pill" data-spin="citrus">Turn Citrus around</button>
-              <button type="button" class="pill" data-spin="mango">Turn Mango around</button>
-              <button type="button" class="pill" data-spin="berry">Turn Berry around</button>
-            </div>
+            <div class="spinners"><button type="button" class="pill" id="turn-all">Turn them around</button></div>
           </div>
         </section>
 

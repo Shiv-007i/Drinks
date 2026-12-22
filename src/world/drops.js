@@ -1,7 +1,7 @@
-import * as THREE from 'three';
+
 
 // Condensation baked to one texture: RGB = droplet normals, A = the order droplets appear in (0 = no droplet).
-export function dropsTexture(w = 1536, h = 960) {
+export function paintDrops(w = 1536, h = 960) {
   const height = new Float32Array(w * h), rank = new Float32Array(w * h);
   let seed = 20261;
   const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -44,8 +44,5 @@ export function dropsTexture(w = 1536, h = 960) {
     out[i * 4] = (nx / l * 0.5 + 0.5) * 255; out[i * 4 + 1] = (ny / l * 0.5 + 0.5) * 255;
     out[i * 4 + 2] = (nz / l * 0.5 + 0.5) * 255; out[i * 4 + 3] = rank[i] * 255;
   }
-  const t = new THREE.DataTexture(out, w, h);
-  t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
-  return t;
+  return { data: out, w, h };
 }

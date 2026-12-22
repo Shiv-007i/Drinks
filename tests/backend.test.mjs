@@ -22,7 +22,8 @@ test('preorders', async (t) => {
   await t.test('details are needed first, then the server sets the price', async () => {
     assert.match((await order(a, { citrus: 1 })).error.message, /delivery details/);
     assert.ifError((await a.c.from('profiles').upsert({ ...home, id: a.id })).error);
-    const r = await order(a, { citrus: 2, mango: 1 }); assert.ifError(r.error); o = r.data;
+    assert.equal((await nobody.from('flavors').select()).data.length, 6);
+    const r = await order(a, { cherry: 2, mint: 1 }); assert.ifError(r.error); o = r.data;
     assert.equal(o.total_cents, 5400); assert.equal(o.status, 'reserved');
   });
   await t.test('bad orders are refused and leave nothing behind', async () => {
