@@ -6,3 +6,5 @@ dist
 supabase/.temp
 supabase/.branches
 *.log
+commercial/picture.mp4
+commercial/score.wav

@@ -8,7 +8,7 @@ const THEME = { door: ['#ff9dc4', '#b30a12'], parade: ['#ff9dc4', '#b30a12'], sp
 for (const id of IDS) THEME[id] = [FLAVORS[id].room, FLAVORS[id].type];
 
 // [word, width, cap height, top edge, side] as fractions of the window, so words can never collide.
-const WORDS = {
+export const WORDS = {
   door: [['CRACK', 0.52, 0.2, 0.13, 'l'], ['OPEN', 0.44, 0.2, 0.41, 'r'], ['THE COLD', 0.94, 0.24, 0.7, 'l']],
   citrus: [['CITRUS', 0.66, 0.24, 0.13, 'l'], ['RIOT', 0.5, 0.26, 0.56, 'r']],
   mango: [['MANGO', 0.7, 0.24, 0.13, 'l'], ['VOLT', 0.6, 0.23, 0.4, 'l']],
@@ -145,7 +145,7 @@ export function createBackdrop() {
   mesh.frustumCulled = false; mesh.renderOrder = -100;
   return {
     mesh, u, tex,
-    layout(W, H, head) { if (H > W) u.split.value.set(1 - head - 0.089, 1 - head - 0.185); else u.split.value.set(0.64, 0.34); const k = Math.min(1, 1920 / Math.max(W, H)); u.asp.value = W / H; SCENES.forEach((s, i) => { if (!WORDS[s]) return; drawWords(tex[i].image, s, Math.round(W * k), Math.round(H * k), head); tex[i].dispose(); tex[i].needsUpdate = true; }); },
+    layout(W, H, head) { if (H > W) u.split.value.set(1 - head - 0.089, 1 - head - 0.185); else u.split.value.set(0.64, 0.34); const k = Math.min(1, 1920 / Math.max(W, H)); u.asp.value = W / H; SCENES.forEach((s, i) => { const key = i in WORDS ? i : s; if (!WORDS[key]) return; drawWords(tex[i].image, key, Math.round(W * k), Math.round(H * k), head); tex[i].dispose(); tex[i].needsUpdate = true; }); },
     // page: 2.4 means scene 2 is 40% of the way to becoming scene 3
     show(page) {
       const a = Math.min(SCENES.length - 1, Math.floor(page + 1e-4)), b = Math.min(SCENES.length - 1, a + 1);
