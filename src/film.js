@@ -75,10 +75,10 @@ export function startFilm(world) {
   at(S.berry, { on: 1, x: -2.75, y: -7.4, rz: 0.15, ry: 3.4 }, t + 0.1); to(S.berry, { y: 0, rz: 0.05 }, t + 0.25, 1.0, 'power2.out'); to(S.berry, { ry: 0.05 }, t + 0.25, 1.15, 'sine.out'); to(S.fruit, { berry: 1 }, t + 0.3, 0.9, 'sine.out'); to(S.fruit, { wall: 1 }, t + 0.35, 0.95, 'sine.inOut');
   show('berry', t + 0.85, T.parade - 0.05, { y: 30 }, { y: -20 });
 
-  // The parade: berry leads the others in from the left, single file, so no can ever crosses another
+  // The parade: everyone rises into one clockwise carousel, which then unrolls into a line
   t = T.parade; const K = S.club; turnPage(9, t, 0.7, 'sine.inOut'); to(S.fruit, { wall: 0 }, t, 0.5, 'sine.in'); to(S.fruit, { berry: 0 }, t, 0.55, 'sine.in'); to(S, { air: 0.4 }, t, 0.5);
-  IDS.forEach((id, i) => { if (id !== 'berry') at(S[id], { on: 1, x: -30, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, cold: 0 }, t); });
-  to(K, { join: 1 }, t + 0.05, 1.6, 'sine.inOut'); to(c, { z: 13.6, y: 0.9 }, t + 0.05, 0.7, 'sine.inOut');
+  IDS.forEach((id, i) => { if (id !== 'berry') at(S[id], { on: 1, x: (i - 2) * 1.6, y: i % 2 ? 7.5 : -7.5, z: 0, rx: 0, ry: 2, rz: 0, s: 0.64, cold: 0 }, t); });
+  at(K, { orbit: Math.PI * 2 }, t); to(K, { join: 1 }, t + 0.05, 0.85, 'none'); to(K, { orbit: 0 }, t + 0.05, 1.7, 'sine.inOut'); to(c, { z: 13.6, y: 1.5 }, t + 0.05, 0.7, 'sine.inOut');
   t = T.lineup; to(K, { line: 1 }, t - 0.3, 0.8, 'sine.inOut'); to(c, { z: 12.6, y: 0, fov: 10 }, t - 0.3, 0.8, 'sine.inOut'); turnPage(10, t - 0.15, 0.6, 'sine.inOut'); to(K, { cold: 0.55 }, t + 0.1, 0.6, 'none'); to(S, { air: 0 }, t, 0.4);
   show('lineup', t + 0.42, 0, { ease: 'sine.out' }); at({}, {}, LENGTH);
 
