@@ -45,12 +45,12 @@ t = T.berry - 0.2; page(8, t, 0.65); at(S, { kick: 1 }, t); to(S, { kick: 0 }, t
 at(S.berry, { on: 1, x: -2.75, y: -7.4, rz: 0.15, ry: 5 }, t + 0.05); to(S.berry, { y: 0, rz: 0.05 }, t + 0.15, 0.85, 'power2.out'); to(S.berry, { ry: -0.3 }, t + 0.15, 1.95, 'sine.out'); to(S.fruit, { berry: 1 }, t + 0.2, 0.75, 'sine.out'); to(S.fruit, { wall: 1 }, t + 0.2, 0.9);
 // Everyone, then a line
 t = T.parade - 0.2; page(9, t, 0.7); to(S.fruit, { wall: 0, berry: 0 }, t, 0.45, 'sine.in');
-IDS.forEach((id, i) => { if (id !== 'berry') at(S[id], { on: 1, x: (i - 2) * 1.6, y: i % 2 ? 7.5 : -7.5, z: 0, rx: 0, ry: 2, rz: 0, s: 0.64, cold: 0 }, t); });
-at(K, { orbit: Math.PI * 2.4 }, t); to(K, { join: 1 }, t, 0.75, 'none'); to(K, { orbit: 0 }, t, 1.95); to(c, { z: 13, y: 1.5 }, t, 0.6);
+IDS.forEach((id, i) => { if (id !== 'berry') at(S[id], { on: 1, x: -30, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, cold: 0 }, t); });
+to(K, { join: 1 }, t, 1.95); to(c, { z: 13, y: 1.5 }, t, 0.6);
 t = T.lineup; to(K, { line: 1 }, t - 0.3, 0.75); to(c, { z: 12.6, y: 0.1, ty: 0.1, fov: 10 }, t - 0.3, 0.75); page(10, t - 0.15, 0.55); to(K, { cold: 0.7 }, t, 0.6, 'none');
 // Frozen: rings close the line-up and the name is standing there, solid
 to(E, { rings: 1 }, END - 0.62, 0.62, 'sine.in');
-at(S, { page: 2, kick: 0, heat: 0, air: 0.5 }, END); at(K, { join: 0, line: 0, cold: 0, orbit: 0 }, END); at(c, { z: 10.6, y: 0, ty: 0, fov: 28 }, END); at(E, { rings: 0 }, END); at(I, { reveal: 0 }, END); to(I, { reveal: 1 }, END, 0.8, 'none');
+at(S, { page: 2, kick: 0, heat: 0, air: 0.5 }, END); at(K, { join: 0, line: 0, cold: 0 }, END); at(c, { z: 10.6, y: 0, ty: 0, fov: 28 }, END); at(E, { rings: 0 }, END); at(I, { reveal: 0 }, END); to(I, { reveal: 1 }, END, 0.8, 'none');
 for (const id of IDS) at(S[id], { on: id === 'citrus' ? 1 : 0 }, END);
 at(S.citrus, { x: 2.85, y: 5.5, z: 0, s: 1, rx: 0, rz: 0.3, ry: 4, cold: 1 }, END); to(S.citrus, { y: 0, rz: 0.12 }, END + 0.05, 0.75, 'power3.out'); to(S.citrus, { ry: -0.1 }, END + 0.05, 1.7, 'power3.out'); to(E, { tag: 1 }, END + 0.75, 0.4); 
 // The thermometer steps down once per flavour

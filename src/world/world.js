@@ -68,7 +68,7 @@ export async function createWorld(canvas, onStep = () => {}) {
 
   // Everything scroll controls. The film timeline writes here; render() reads.
   const can = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, on: 0, cold: 0, frost: 0, tab: 0, flap: 0, spin: 0 });
-  const S = { cam: { x: 0, y: 0, z: 12, tx: 0, ty: 0, tz: 0, fov: 28 }, page: 0, heat: 1, kick: 0, turn: 0, word: 0, air: 0, skin: 0, banner: { from: 0, to: 0, turn: 0 }, club: { join: 0, orbit: 0, line: 0, cold: 0 },
+  const S = { cam: { x: 0, y: 0, z: 12, tx: 0, ty: 0, tz: 0, fov: 28 }, page: 0, heat: 1, kick: 0, turn: 0, word: 0, air: 0, skin: 0, banner: { from: 0, to: 0, turn: 0 }, club: { join: 0, line: 0, cold: 0 },
     fruit: Object.fromEntries([...IDS, 'slice', 'swirl', 'juice', 'pour', 'wall'].map((k) => [k, 0])), intro: { y: 0, ry: 0, rz: 0, reveal: 1 } };
   for (const id of IDS) S[id] = can();
   S.citrus.on = 1;
@@ -104,19 +104,20 @@ export async function createWorld(canvas, onStep = () => {}) {
     camera.updateMatrixWorld();
 
     // The line-up is measured from the window, so every can sits dead centre on its stripe at any size
-    const high = 2 * TAN14 * z * zoom, unit = high / shot.H, wide = high * asp, col = wide / (tall ? 3 : 6), size = tall ? 0.64 + ((shot.lineH * unit) / 4.08 - 0.64) * still : min(shot.H < 540 ? 0.5 : 0.72, col * 0.385), gap = max(col, 1.75), arc = Math.PI / 3, bend = max(1e-4, 1 - still), skin = S.skin % 6, layer = Math.floor(skin), wet = skin - layer;
+    const high = 2 * TAN14 * z * zoom, unit = high / shot.H, wide = high * asp, col = wide / (tall ? 3 : 6), size = tall ? (shot.lineH * unit) / 4.08 : min(shot.H < 540 ? 0.5 : 0.72, col * 0.385), skin = S.skin % 6, layer = Math.floor(skin), wet = skin - layer;
     IDS.forEach((id, i) => {
       const o = cans[id], s = S[id], g = o.group, shade = back.u.sh.value[i], turn = back.u.shR.value[i], clip = o.uniforms.uClip.value; clip.set(-1, 3); shade.z = 0; turn.y = 0;
       const painting = wet > 0.001 || layer > 0;             // during the spin, skins wipe over one another on the same can
       if (painting) { const edge = 1.12 - wet * 1.24; g.visible = i === layer || i === (layer + 1) % 6; if (i === layer) clip.set(-1, edge); else clip.set(edge, 3); } else g.visible = s.on > 0.5;
       if (!g.visible) return;
-      const p = painting ? S.citrus : s, first = S.page < 2.5, bob = 1 - club.join, join = min(1, max(0, club.join * 1.75 - i * 0.15)), j = join * join * (3 - 2 * join);
+      const p = painting ? S.citrus : s, first = S.page < 2.5, bob = 1 - club.join, j = club.join, q = 1 - j;
       let x = p.x * sx, y = p.y + sin(time * 0.9 + (painting ? 0 : i * 2)) * 0.045 * bob - sw * 0.22 + (first ? I.y : 0), z = p.z, ry = p.ry + mouse.x * 0.1 * sway + (first ? I.ry : 0), size2 = p.s;
-      if (j > 0) {                                           // a ring of cans that unrolls into a line
-        const slot = (i - 2.5) * arc, ang = slot * bend + club.orbit, ring = 1 - still, R = (gap / arc / bend) * (1 + 0.45 * ring);
-        let lx = sin(ang) * R, lz = (cos(ang) - 1) * R + (gap / arc) * 0.55 * ring, ly = -sin(ang) * 0.42 * ring * bend + 0.46 * still;
-        if (tall) { const e = still * still * (3 - 2 * still), rx = sin(slot + club.orbit) * 1.45, rz = cos(slot + club.orbit) * 1.9 - 1; lx = rx + (((i % 3) - 1) * col - rx) * e; lz = rz * (1 - e); ly = (shot.H / 2 - shot.y[i < 3 ? 0 : 1]) * unit * e - (rx * 0.2 + 0.7) * (1 - e); }
-        x += (lx - x) * j; y += (ly - y) * j; z += (lz - z) * j; ry += (ang * (tall ? 1 - still : 1) - ry) * j; size2 += (size * (1 + (tall ? 0 : 0.4) * ring) - size2) * j;
+      if (j > 0) {                                           // single file, berry leading: everyone walks in from the left, turning once
+        const cols = tall ? 3 : 6, n = i % cols, back = cols - 1 - n, home = (n - (cols - 1) / 2) * col, start = S.berry.x * sx, off = wide / 2 + 1.3;
+        const lead = (cols - 1) / 2 * col - start, late = tall && i < 3 ? off + start : 0, hop = sin(q * Math.PI);   // each can waits further back than the one before it, so the gaps only ever close to one column
+        const row = tall ? (shot.H / 2 - shot.y[i < 3 ? 0 : 1]) * unit : 0.46;
+        x = home - q * (lead + late + back * max(0.6, off + start - col)); y += (row - y) * (i < 5 ? 1 : j) + sin(x * 0.9) * 0.16 * hop * (tall ? 0 : 1); z = 0;
+        ry = p.ry * q + q * Math.PI * 2 + mouse.x * 0.1 * sway; size2 = size + (p.s - size) * q;
       }
       g.position.set(x, y, z); g.scale.setScalar(size2);
       g.rotation.set(p.rx + sw * 0.12, ry + s.spin, p.rz * (1 - j) + sin(time * 0.7 + i) * 0.01 * bob + (first ? I.rz : 0), 'ZXY');
