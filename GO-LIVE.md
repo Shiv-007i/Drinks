@@ -1,5 +1,9 @@
 # Putting Fizz Club online
 
+**Right now the live site is a showcase:** https://drinks-drab.vercel.app. The film, prices and cart work, but there are no accounts, nothing is sent to a database and no personal details are collected. Every push to `main` updates it.
+
+The steps below are only for opening the real shop later. When they are done, add `SHOP` = `open` to Vercel's environment variables and redeploy.
+
 Vercel shows the site. Supabase keeps accounts and preorders. Brevo sends the emails.
 Do the steps in order. Menu names can change a little over time.
 

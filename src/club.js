@@ -99,7 +99,7 @@ function open(title, ...content) {
   body.dataset.room = ''; dialog.classList.toggle('till', !!till);
   const head = h('h2', { id: 'club-title', tabindex: '-1' }, title);
   if (!till) body.replaceChildren(head, ...content);
-  else body.replaceChildren(h('div', { class: 'desk' }, h('ol', { class: 'steps' }, STEPS.map((t, i) => h('li', { class: i < till.step ? 'past' : '', 'aria-current': i === till.step && 'step' }, t))), head, ...content), counter(till.step));
+  else body.replaceChildren(h('div', { class: 'desk' }, SHOWCASE ? '' : h('ol', { class: 'steps' }, STEPS.map((t, i) => h('li', { class: i < till.step ? 'past' : '', 'aria-current': i === till.step && 'step' }, t))), head, ...content), counter(till.step));
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0; (body.querySelector('input') || $('#club-title')).focus();
 }
@@ -162,6 +162,11 @@ function checkout(items) {
   if (closed) return toast('The shop is closed right now. Try again in a minute.');
   if (!count(mine)) { toast('Pick at least one six-pack first'); $('#picks button').focus(); return; }
   till = { items: { ...mine }, sum: total(mine), step: !user ? 0 : !profile ? 1 : 2 };
+  if (SHOWCASE) {
+    till.step = 2;
+    return open('Payment', paymentSign(), h('p', { class: 'lead' }, h('strong', {}, 'This is as far as it goes.'), " Fizz Club is a made-up drink, so there's nothing to pay and we don't ask for your details."),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'pill big', onclick: () => dialog.close() }, 'Back to the club')));
+  }
   if (!user) return login(again, true);
   if (!profile) return details(again);
   open('Payment', paymentSign(),
@@ -232,16 +237,17 @@ async function setUser(u) {
 $('#checkout').addEventListener('click', () => checkout());
 $('#open-account').addEventListener('click', () => account());
 $('#open-inbox').addEventListener('click', inbox);
-$('#open-privacy').addEventListener('click', () => { till = null; open('Privacy',
+$('#open-privacy').addEventListener('click', () => { till = null; if (SHOWCASE) return open('Privacy', h('p', {}, "This is a demo. There are no accounts, and we don't ask for or keep any personal details."), h('p', {}, 'Your cans are remembered in this browser only.')); open('Privacy',
   h('p', {}, 'We keep your email, name, phone number and delivery address so we can handle your preorders and tell you about them. Nothing else.'),
   h('p', {}, 'Only you and the people running the club can see them. We never sell them, and there are no ads or trackers here.'),
   h('p', {}, 'Your cans are remembered in this browser until you preorder. Delete your account from My club and everything goes with it.')); });
 
 drawCart();
-db.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') setTimeout(newPassword); });
+if (!SHOWCASE) db.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') setTimeout(newPassword); });
 if (location.hash.includes('error_code=')) toast('That link has expired or was already used. Ask for a new one.');
 try {
-  for (const f of await ask(db.from('flavors').select())) { prices[f.id] = f.price_cents; document.querySelectorAll(`[data-price=${f.id}]`).forEach((el) => { el.textContent = `${money(f.price_cents)} for six`; }); }
+  if (SHOWCASE) { $('#open-account').remove(); $('.ticket-stub p').replaceChildren(h('strong', {}, 'Payments are coming soon.'), ' This is a demo, so fill your box and have a look around.'); }
+  for (const f of SHOWCASE ? IDS.map((id) => ({ id, price_cents: 1800 })) : await ask(db.from('flavors').select())) { prices[f.id] = f.price_cents; document.querySelectorAll(`[data-price=${f.id}]`).forEach((el) => { el.textContent = `${money(f.price_cents)} for six`; }); }
   $('#mix-price').textContent = money(IDS.reduce((n, id) => n + (prices[id] || 0), 0)); drawCart();
-  const { data } = await db.auth.getSession(); if (data.session) await setUser(data.session.user);
+  if (!SHOWCASE) { const { data } = await db.auth.getSession(); if (data.session) await setUser(data.session.user); }
 } catch (e) { console.warn(e); closed = true; $('#checkout').disabled = true; $('#ticket-line').textContent = "The shop is closed right now. Try again in a minute."; }
