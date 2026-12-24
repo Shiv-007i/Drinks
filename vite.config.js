@@ -10,7 +10,7 @@ function checkKeys(mode) {
 
 export default defineConfig(({ mode }) => {
   const live = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  // On Vercel the site is a showcase: no accounts, no backend, nothing collected. Set SHOP=open there to turn preorders on.
+  // On Vercel the site is a showcase: src/demo.js keeps everything in the visitor's browser and nothing is sent anywhere. Set SHOP=open there to turn preorders on.
   const showcase = !!process.env.VERCEL && process.env.SHOP !== 'open';
   if (process.env.VERCEL && !showcase) checkKeys(mode);
   return {
@@ -19,6 +19,6 @@ export default defineConfig(({ mode }) => {
     plugins: [{ name: 'share-picture', transformIndexHtml: (_, { path }) => (live && path === '/index.html' ? [{ tag: 'meta', attrs: { property: 'og:image', content: `https://${live}/share.jpg` } }, { tag: 'meta', attrs: { property: 'og:url', content: `https://${live}/` } }] : []) }],
     // `npm run phone`: other devices reach the local backend through this server, at /db
     server: { proxy: { '/db': { target: 'http://127.0.0.1:54321', ws: true, rewrite: (p) => p.replace(/^\/db/, '') } } },
-    build: { target: 'es2022', chunkSizeWarningLimit: 900, rolldownOptions: { input: showcase ? ['index.html'] : ['index.html', 'admin.html'] } },
+    build: { target: 'es2022', chunkSizeWarningLimit: 900, rolldownOptions: { input: ['index.html', 'admin.html'] } },
   };
 });

@@ -1,6 +1,6 @@
 # Putting Fizz Club online
 
-**Right now the live site is a showcase:** https://drinks-drab.vercel.app. The film, prices and cart work, but there are no accounts, nothing is sent to a database and no personal details are collected. Every push to `main` updates it.
+**Right now the live site is a showcase:** https://drinks-drab.vercel.app. The whole journey works, from joining to the back office at `/admin.html`, but `src/demo.js` keeps it in each visitor's own browser. Nothing is sent to a database. Every push to `main` updates it.
 
 The steps below are only for opening the real shop later. When they are done, add `SHOP` = `open` to Vercel's environment variables and redeploy.
 

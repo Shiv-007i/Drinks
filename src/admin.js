@@ -40,10 +40,10 @@ async function draw(note = '') {
 
 async function start() {
   const { data } = await db.auth.getSession();
-  if (!data.session) return login();
+  if (!SHOWCASE && !data.session) return login();
   try {
     if (!(await ask(db.rpc('is_admin')))) { await db.auth.signOut(); return login("That account doesn't have back office access."); }
-    out.hidden = false; await draw();
+    out.hidden = SHOWCASE; await draw(SHOWCASE ? 'This is a demo, so you only see preorders made in this browser. Change a status and look in your inbox.' : '');
     live ??= db.channel('office').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'preorders' }, () => draw('A new preorder came in.')).subscribe();
   } catch (e) { desk.replaceChildren(says(e.message, true)); }
 }

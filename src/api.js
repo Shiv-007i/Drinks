@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
+import { demo } from './demo.js';
 
 // Opened from another device during development, 127.0.0.1 would mean that device, so go through the dev server
 const away = import.meta.env.DEV && !['localhost', '127.0.0.1'].includes(location.hostname);
-export const db = SHOWCASE ? null : createClient(away ? `${location.origin}/db` : import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY);
+export const db = SHOWCASE ? demo : createClient(away ? `${location.origin}/db` : import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY);
 
 // Resolves to data, or throws an Error whose message is fit to show a person.
 export async function ask(query) {

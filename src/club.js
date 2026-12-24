@@ -99,7 +99,7 @@ function open(title, ...content) {
   body.dataset.room = ''; dialog.classList.toggle('till', !!till);
   const head = h('h2', { id: 'club-title', tabindex: '-1' }, title);
   if (!till) body.replaceChildren(head, ...content);
-  else body.replaceChildren(h('div', { class: 'desk' }, SHOWCASE ? '' : h('ol', { class: 'steps' }, STEPS.map((t, i) => h('li', { class: i < till.step ? 'past' : '', 'aria-current': i === till.step && 'step' }, t))), head, ...content), counter(till.step));
+  else body.replaceChildren(h('div', { class: 'desk' }, h('ol', { class: 'steps' }, STEPS.map((t, i) => h('li', { class: i < till.step ? 'past' : '', 'aria-current': i === till.step && 'step' }, t))), head, ...content), counter(till.step));
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0; (body.querySelector('input') || $('#club-title')).focus();
 }
@@ -118,15 +118,15 @@ function form(button, fields, act) {
 function login(then = account, joining = false) {
   const swap = h('button', { type: 'button', class: 'link', onclick: () => login(then, !joining) }, joining ? 'I already have an account' : "I'm new here");
   open(joining ? 'Join the club' : 'Welcome back',
-    h('p', {}, joining ? 'Your account keeps your details and preorders in one place.' : till ? 'Log in and your order carries on.' : 'Log in to see your preorders.'),
+    h('p', {}, SHOWCASE ? "This is a demo, so there's no password. Everything stays in this browser and nothing is sent to us." : joining ? 'Your account keeps your details and preorders in one place.' : till ? 'Log in and your order carries on.' : 'Log in to see your preorders.'),
     form(joining ? 'Create account' : 'Log in', [
-      field('Email', { type: 'email', name: 'email', autocomplete: 'email', maxlength: 200 }),
-      field(joining ? 'Password, at least 8 characters' : 'Password', { type: 'password', name: 'password', minlength: 8, maxlength: 72, autocomplete: joining ? 'new-password' : 'current-password' }),
+      field('Email', { type: 'email', name: 'email', autocomplete: 'email', maxlength: 200, value: SHOWCASE && 'guest@example.com' }),
+      SHOWCASE ? '' : field(joining ? 'Password, at least 8 characters' : 'Password', { type: 'password', name: 'password', minlength: 8, maxlength: 72, autocomplete: joining ? 'new-password' : 'current-password' }),
     ], async (v) => {
       const r = await ask(joining ? db.auth.signUp(v) : db.auth.signInWithPassword(v));
       if (!r.session) return open('Check your email', h('p', {}, `We sent a link to ${v.email}. Open it to finish joining.`));
       await setUser(r.user); then();
-    }), swap, !joining && h('button', { type: 'button', class: 'link', onclick: forgot }, 'Forgot your password?'));
+    }), swap, SHOWCASE || joining ? '' : h('button', { type: 'button', class: 'link', onclick: forgot }, 'Forgot your password?'));
 }
 
 function forgot() {
@@ -141,9 +141,11 @@ function newPassword() {
     async (v) => { await ask(db.auth.updateUser(v)); toast('Password changed'); account(); }));
 }
 
+const GUEST = { full_name: 'Citrus Fan', phone: '+1 555 0100', address_line1: '2 Cold Street', city: 'Fridgeport', postal_code: '00002', country: 'Fizzland' };
 function details(then = account) {
   const p = profile || {}, f = (label, name, autocomplete, extra = {}) => field(label, { name, autocomplete, value: p[name] || '', maxlength: 100, ...extra });
-  open('Where to?', h('p', {}, 'We only use this for your preorders. You can change or delete it any time.'),
+  open('Where to?', h('p', {}, SHOWCASE ? "Made-up details are fine. They stay in this browser and are never sent to us." : 'We only use this for your preorders. You can change or delete it any time.'),
+    SHOWCASE && !profile ? h('button', { type: 'button', class: 'link', onclick: () => { for (const [k, v] of Object.entries(GUEST)) body.querySelector(`[name=${k}]`).value = v; } }, 'Fill in made-up details') : '',
     form(then === account ? 'Save details' : 'Save and continue', [
       f('Full name', 'full_name', 'name'),
       f('Phone', 'phone', 'tel', { type: 'tel', maxlength: 24 }),
@@ -162,11 +164,6 @@ function checkout(items) {
   if (closed) return toast('The shop is closed right now. Try again in a minute.');
   if (!count(mine)) { toast('Pick at least one six-pack first'); $('#picks button').focus(); return; }
   till = { items: { ...mine }, sum: total(mine), step: !user ? 0 : !profile ? 1 : 2 };
-  if (SHOWCASE) {
-    till.step = 2;
-    return open('Payment', paymentSign(), h('p', { class: 'lead' }, h('strong', {}, 'This is as far as it goes.'), " Fizz Club is a made-up drink, so there's nothing to pay and we don't ask for your details."),
-      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'pill big', onclick: () => dialog.close() }, 'Back to the club')));
-  }
   if (!user) return login(again, true);
   if (!profile) return details(again);
   open('Payment', paymentSign(),
@@ -174,7 +171,7 @@ function checkout(items) {
     form('Place preorder', [], async () => {
       const o = await ask(db.rpc('place_preorder', { items: Object.fromEntries(has(mine).map((id) => [id, mine[id]])) }));
       if (!items) { for (const id of IDS) cart[id] = 0; drawCart(); }
-      till.step = 3; open("You're in.", h('div', { class: 'pass', 'aria-hidden': 'true' }, h('span', {}, 'Admit one'), h('b', {}, `FC-${o.number}`), h('i', {}, 'Saved')), h('p', { class: 'lead' }, h('strong', {}, `Preorder FC-${o.number}`), ` is saved. We'll put updates in your inbox and email ${o.email}.`),
+      till.step = 3; open("You're in.", h('div', { class: 'pass', 'aria-hidden': 'true' }, h('span', {}, 'Admit one'), h('b', {}, `FC-${o.number}`), h('i', {}, 'Saved')), h('p', { class: 'lead' }, h('strong', {}, `Preorder FC-${o.number}`), SHOWCASE ? " is saved in this browser. It's a demo, so nothing will ship." : ` is saved. We'll put updates in your inbox and email ${o.email}.`),
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'pill', onclick: account }, 'See my preorders'), h('button', { type: 'button', class: 'link', onclick: () => dialog.close() }, 'Back to the club')));
     }),
     h('h3', {}, 'Delivering to'), h('address', {}, address(profile)), h('button', { type: 'button', class: 'link', onclick: () => { till.step = 1; details(again); } }, 'Change details'));
@@ -199,6 +196,7 @@ async function account() {
       h('time', { datetime: o.created_at }, when(o.created_at)),
       o.status === 'reserved' && h('div', {}, h('button', { type: 'button', class: 'link', onclick: cancel(o) }, 'Cancel preorder')))))
       : h('p', {}, 'No preorders yet. Pick your cans at last call.'),
+    SHOWCASE && list.length ? h('p', {}, h('a', { href: '/admin.html', target: '_blank' }, 'Open the back office'), ' to confirm or ship these yourself, then watch your inbox.') : '',
     h('h3', {}, 'Delivery details'), profile ? h('address', {}, address(profile)) : h('p', {}, 'Nothing saved yet.'),
     h('button', { type: 'button', class: 'link', onclick: () => details() }, profile ? 'Edit details' : 'Add details'),
     h('div', { class: 'actions' },
@@ -237,17 +235,16 @@ async function setUser(u) {
 $('#checkout').addEventListener('click', () => checkout());
 $('#open-account').addEventListener('click', () => account());
 $('#open-inbox').addEventListener('click', inbox);
-$('#open-privacy').addEventListener('click', () => { till = null; if (SHOWCASE) return open('Privacy', h('p', {}, "This is a demo. There are no accounts, and we don't ask for or keep any personal details."), h('p', {}, 'Your cans are remembered in this browser only.')); open('Privacy',
+$('#open-privacy').addEventListener('click', () => { till = null; if (SHOWCASE) return open('Privacy', h('p', {}, 'This is a demo. Your cart, details and preorders are kept in this browser only. Nothing is sent to us, so nobody else can see them.'), h('p', {}, 'Delete your account from My club and it all goes.')); open('Privacy',
   h('p', {}, 'We keep your email, name, phone number and delivery address so we can handle your preorders and tell you about them. Nothing else.'),
   h('p', {}, 'Only you and the people running the club can see them. We never sell them, and there are no ads or trackers here.'),
   h('p', {}, 'Your cans are remembered in this browser until you preorder. Delete your account from My club and everything goes with it.')); });
 
 drawCart();
-if (!SHOWCASE) db.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') setTimeout(newPassword); });
+db.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') setTimeout(newPassword); });
 if (location.hash.includes('error_code=')) toast('That link has expired or was already used. Ask for a new one.');
 try {
-  if (SHOWCASE) { $('#open-account').remove(); $('.ticket-stub p').replaceChildren(h('strong', {}, 'Payments are coming soon.'), ' This is a demo, so fill your box and have a look around.'); }
-  for (const f of SHOWCASE ? IDS.map((id) => ({ id, price_cents: 1800 })) : await ask(db.from('flavors').select())) { prices[f.id] = f.price_cents; document.querySelectorAll(`[data-price=${f.id}]`).forEach((el) => { el.textContent = `${money(f.price_cents)} for six`; }); }
+  for (const f of await ask(db.from('flavors').select())) { prices[f.id] = f.price_cents; document.querySelectorAll(`[data-price=${f.id}]`).forEach((el) => { el.textContent = `${money(f.price_cents)} for six`; }); }
   $('#mix-price').textContent = money(IDS.reduce((n, id) => n + (prices[id] || 0), 0)); drawCart();
-  if (!SHOWCASE) { const { data } = await db.auth.getSession(); if (data.session) await setUser(data.session.user); }
+  const { data } = await db.auth.getSession(); if (data.session) await setUser(data.session.user);
 } catch (e) { console.warn(e); closed = true; $('#checkout').disabled = true; $('#ticket-line').textContent = "The shop is closed right now. Try again in a minute."; }
