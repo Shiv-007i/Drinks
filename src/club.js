@@ -126,7 +126,19 @@ function login(then = account, joining = false) {
       const r = await ask(joining ? db.auth.signUp(v) : db.auth.signInWithPassword(v));
       if (!r.session) return open('Check your email', h('p', {}, `We sent a link to ${v.email}. Open it to finish joining.`));
       await setUser(r.user); then();
-    }), swap);
+    }), swap, !joining && h('button', { type: 'button', class: 'link', onclick: forgot }, 'Forgot your password?'));
+}
+
+function forgot() {
+  open('Forgot it?', h('p', {}, "Tell us your email and we'll send you a link to choose a new password."),
+    form('Send the link', [field('Email', { type: 'email', name: 'email', autocomplete: 'email', maxlength: 200 })], async ({ email }) => {
+      await ask(db.auth.resetPasswordForEmail(email));
+      open('Check your email', h('p', {}, `If ${email} has an account, a link is on its way.`));   // never says whether the account exists
+    }), h('button', { type: 'button', class: 'link', onclick: () => login() }, 'Back to log in'));
+}
+function newPassword() {
+  open('Pick a new password', form('Save password', [field('New password, at least 8 characters', { type: 'password', name: 'password', minlength: 8, maxlength: 72, autocomplete: 'new-password' })],
+    async (v) => { await ask(db.auth.updateUser(v)); toast('Password changed'); account(); }));
 }
 
 function details(then = account) {
@@ -226,6 +238,8 @@ $('#open-privacy').addEventListener('click', () => { till = null; open('Privacy'
   h('p', {}, 'Your cans are remembered in this browser until you preorder. Delete your account from My club and everything goes with it.')); });
 
 drawCart();
+db.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') setTimeout(newPassword); });
+if (location.hash.includes('error_code=')) toast('That link has expired or was already used. Ask for a new one.');
 try {
   for (const f of await ask(db.from('flavors').select())) { prices[f.id] = f.price_cents; document.querySelectorAll(`[data-price=${f.id}]`).forEach((el) => { el.textContent = `${money(f.price_cents)} for six`; }); }
   $('#mix-price').textContent = money(IDS.reduce((n, id) => n + (prices[id] || 0), 0)); drawCart();

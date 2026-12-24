@@ -41,11 +41,9 @@ npm run dev -- --port 5180
 - `supabase/migrations/`: tables, access rules and prices.
 - `tools/`: re-renders the still can images after a label change.
 
-## Before going live
+## Going live
 
-- Real prices (all $18.00 for now) and delivery countries.
-- Turn on email confirmation, connect a real email provider in `private.mail`, add your own admin account.
-- Never run `supabase/seed.sql` on a live project: it holds a public test password.
+Follow [GO-LIVE.md](GO-LIVE.md): Supabase, then Vercel, then Brevo for email. Still to decide: real prices and delivery countries.
 
 ## Reuse the method
 
